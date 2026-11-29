@@ -5,6 +5,7 @@ An Android app for AI songs with human-like singing, in **Telugu and Tamil only*
 - Write a song idea (AI writes the lyrics), or give your own lyrics
 - Pick a style (melody, folk, kuthu/mass, bhakti, love, sad) and a length
 - **Voice Library**: 10 built-in Raagam voices with ▶ previews, plus **your own voices** (upload MP3s, train once, the trained voice is kept on the phone and restored to a new server automatically)
+- Suno-style tools on any song: **Extend**, **Cover / Remix** (new style or voice), **Replace section**, **Stems** (vocals + music), **Instrumental** mode, **AI lyrics**, ♥ Like, Rename
 - Play songs in the app, keep them in "My songs", save MP3s to `Music/Raagam`
 
 ## Raagam Server
@@ -21,5 +22,5 @@ All builds are signed with the same key (`app/raagam.jks`), so a new APK install
 
 - `app/src/main/assets/index.html`: the whole UI (WebView)
 - `app/src/main/java/.../MainActivity.java`: server calls, MP3 saving, playback, voice upload/backup, `raagam://connect` link
-- `server/raagam_gateway.py`: our FastAPI server (ACE-Step pass-through + `/voice/*`)
+- `server/raagam_gateway.py`: our FastAPI server (ACE-Step pass-through, `/voice/*`, `/upload`, `/stems`, `/lyrics`)
 - `server/raagam_server.ipynb`: Kaggle notebook that installs and runs everything

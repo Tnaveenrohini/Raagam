@@ -11,6 +11,11 @@ Raagam Gateway: our own server in front of ACE-Step 1.5, plus "Naa Gonthu" (your
   GET  /voice/export?name=                 -> zip of a trained voice (the app keeps it as a backup)
   POST /voice/import?name=                 -> body = that zip; restores the voice on a fresh server
   POST /voice/delete?name=                 -> removes a voice from this server
+  POST /upload?ext=                        -> body = an audio file from the phone; returns its server path
+                                              (used for Extend / Cover / Replace section on any song)
+  POST /stems  {"path"}                    -> split a song into vocals + music (job)
+  GET  /job?id=  /job/file?id=&k=          -> stems job state and files
+  POST /lyrics {"prompt","lang"}           -> AI lyrics from a short idea (ACE-Step LM)
 
 Run: RAAGAM_KEY=... uvicorn raagam_gateway:app --host 127.0.0.1 --port 8000
 """
@@ -290,6 +295,102 @@ async def voice_delete(req: Request, name: str):
     shutil.rmtree(f"{APPLIO}/logs/{name}", ignore_errors=True)
     train_state.pop(name, None)
     return {"ok": True}
+
+
+# ---------------- Suno-style tools: upload, stems, lyrics ----------------
+
+UPLOADS = f"{JOBS}/uploads"
+os.makedirs(UPLOADS, exist_ok=True)
+
+
+@app.post("/upload")
+async def upload(req: Request, ext: str = "mp3"):
+    auth(req)
+    ext = re.sub(r"[^a-z0-9]", "", ext.lower())[:5] or "mp3"
+    data = await req.body()
+    if len(data) < 5000:
+        raise HTTPException(400, "file too small")
+    path = f"{UPLOADS}/{uuid.uuid4().hex[:12]}.{ext}"
+    with open(path, "wb") as f:
+        f.write(data)
+    return {"path": path}
+
+
+def _stems(jid, path):
+    j = jobs[jid]
+    try:
+        with gpu:
+            outs = separate(path, f"{JOBS}/{jid}")
+        files = {}
+        for f in outs:
+            k = "vocals" if "(Vocals)" in f else "instrumental" if "(Instrumental)" in f else None
+            if k:
+                mp3 = f[:-4] + ".mp3"
+                run(["ffmpeg", "-y", "-loglevel", "error", "-i", f, "-b:a", "192k", mp3])
+                files[k] = mp3
+        if len(files) < 2:
+            raise RuntimeError("could not split the song")
+        j.update(state="done", files=files)
+    except Exception as e:
+        j.update(state="error", error=str(e), log=log_tail())
+
+
+@app.post("/stems")
+async def stems(req: Request):
+    auth(req)
+    b = await req.json()
+    path = str(b.get("path", ""))
+    if not path.startswith(UPLOADS) or not os.path.exists(path):
+        raise HTTPException(400, "upload the song first")
+    jid = uuid.uuid4().hex[:12]
+    jobs[jid] = {"state": "running"}
+    threading.Thread(target=_stems, args=(jid, path), daemon=True).start()
+    return {"id": jid}
+
+
+@app.get("/job")
+async def job(req: Request, id: str):
+    auth(req)
+    j = jobs.get(id)
+    if not j:
+        raise HTTPException(404, "no such job")
+    out = {k: v for k, v in j.items() if k not in ("files", "path")}
+    if j.get("state") == "done" and "files" in j:
+        out["files"] = {k: f"/job/file?id={id}&k={k}" for k in j["files"]}
+    return out
+
+
+@app.get("/job/file")
+async def job_file(req: Request, id: str, k: str):
+    auth(req)
+    j = jobs.get(id)
+    if not j or k not in j.get("files", {}):
+        raise HTTPException(404, "not ready")
+    return FileResponse(j["files"][k], media_type="audio/mpeg")
+
+
+@app.post("/lyrics")
+async def lyrics(req: Request):
+    auth(req)
+    b = await req.json()
+    lang = "ta" if b.get("lang") == "ta" else "te"
+    name = "Tamil" if lang == "ta" else "Telugu"
+    prompt = f"{str(b.get('prompt', ''))[:400]}. Write original song lyrics in {name} script only."
+    body = {"prompt": prompt, "lyrics": "", "temperature": 0.9,
+            "param_obj": json.dumps({"language": lang, "vocal_language": lang})}
+    headers = {"Authorization": "Bearer " + KEY} if KEY else {}
+    try:
+        async with httpx.AsyncClient(timeout=300) as c:
+            r = await c.post(ACE + "/format_input", json=body, headers=headers)
+    except httpx.HTTPError:
+        raise HTTPException(503, "song engine not ready")
+    if r.status_code != 200:
+        raise HTTPException(r.status_code, "lyrics failed")
+    d = r.json().get("data") or {}
+    text = (d.get("lyrics") or "").strip()
+    if not text:
+        raise HTTPException(500, "no lyrics returned")
+    return {"lyrics": text, "caption": d.get("caption", "")}
 
 
 # ---------------- Naa Gonthu: sing a song in that voice ----------------

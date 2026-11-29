@@ -194,6 +194,31 @@ public class MainActivity extends Activity {
         return new File(d, name.replaceAll("[^a-zA-Z0-9_-]", "") + ".zip");
     }
 
+    /** Send a song file from the phone to our server; returns its path there. */
+    private String uploadToServer(String localPath) throws Exception {
+        File f = new File(localPath);
+        if (!f.exists()) throw new Exception("song file missing");
+        String name = f.getName();
+        String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1) : "mp3";
+        HttpURLConnection c = (HttpURLConnection) new URL(serverBase() + "/upload?ext=" + Uri.encode(ext)).openConnection();
+        c.setConnectTimeout(30000);
+        c.setReadTimeout(300000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setFixedLengthStreamingMode(f.length());
+        c.setRequestProperty("Content-Type", "application/octet-stream");
+        String auth = serverAuth();
+        if (auth != null) c.setRequestProperty("Authorization", auth);
+        try (InputStream in = new FileInputStream(f); OutputStream o = c.getOutputStream()) { copy(in, o); }
+        Resp r = new Resp();
+        r.code = c.getResponseCode();
+        InputStream in = r.code < 400 ? c.getInputStream() : c.getErrorStream();
+        r.body = in == null ? new byte[0] : readAll(in);
+        c.disconnect();
+        if (r.code != 200) throw new Exception("Upload: " + errText(r));
+        return new JSONObject(r.text()).getString("path");
+    }
+
     private static void copy(InputStream in, OutputStream out) throws IOException {
         byte[] buf = new byte[65536];
         int n;
@@ -334,6 +359,12 @@ public class MainActivity extends Activity {
         int pitch = req.optInt("_pitch", 0);
         req.remove("_voice");
         req.remove("_pitch");
+        String srcLocal = req.optString("_src_local", "");
+        req.remove("_src_local");
+        if (!srcLocal.isEmpty()) {
+            progress(id, "upload");
+            req.put("src_audio_path", uploadToServer(srcLocal));
+        }
         bodyJson = req.toString();
 
         Resp r = http("POST", base + "/release_task", bodyJson, auth == null ? null : "Authorization", auth);
@@ -450,6 +481,44 @@ public class MainActivity extends Activity {
                     try { out.put("code", 0).put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
                 }
                 callback("onApi", reqId, out);
+            });
+        }
+
+        /** Split a song into vocals + music; answer in window.onStems(id, json). */
+        @JavascriptInterface
+        public void stems(String id, String localPath) {
+            worker.execute(() -> {
+                JSONObject out = new JSONObject();
+                try {
+                    String base = serverBase();
+                    String auth = serverAuth();
+                    String hk = auth == null ? null : "Authorization";
+                    String path = uploadToServer(localPath);
+                    Resp r = http("POST", base + "/stems", new JSONObject().put("path", path).toString(), hk, auth);
+                    if (r.code != 200) throw new Exception(errText(r));
+                    String job = new JSONObject(r.text()).getString("id");
+                    long deadline = System.currentTimeMillis() + 15 * 60 * 1000L;
+                    JSONObject files = null;
+                    while (System.currentTimeMillis() < deadline) {
+                        Thread.sleep(4000);
+                        Resp q = http("GET", base + "/job?id=" + Uri.encode(job), null, hk, auth);
+                        if (q.code != 200) continue;
+                        JSONObject j = new JSONObject(q.text());
+                        if ("error".equals(j.optString("state"))) throw new Exception(j.optString("error", "stems failed"));
+                        if ("done".equals(j.optString("state"))) { files = j.getJSONObject("files"); break; }
+                    }
+                    if (files == null) throw new Exception("TIMEOUT");
+                    for (String k : new String[]{"vocals", "instrumental"}) {
+                        Resp a = http("GET", base + files.getString(k), null, hk, auth);
+                        if (a.code != 200) throw new Exception("download " + k);
+                        File f = new File(songDir(), id + "_" + k + ".mp3");
+                        try (FileOutputStream o = new FileOutputStream(f)) { o.write(a.body); }
+                        out.put(k, f.getAbsolutePath());
+                    }
+                } catch (Exception e) {
+                    try { out.put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                callback("onStems", id, out);
             });
         }
 

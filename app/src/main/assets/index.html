@@ -90,6 +90,15 @@ nav a.on{background:var(--cream);color:var(--brand)}
 .pill{display:inline-flex;align-items:center;gap:8px;font-weight:700;padding:6px 14px;border-radius:999px;background:var(--bg);border:1.5px solid var(--line)}
 .pill i{width:10px;height:10px;border-radius:50%;background:#b9a68a}
 .pill.ok i{background:#2e9e5b}
+.tools{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.tools button{flex:none;height:42px;padding:0 14px;border-radius:12px;border:1.5px solid #f6ead266;background:transparent;color:var(--cream);font-weight:600;font-size:14px}
+.tools button[aria-pressed=true]{background:var(--cream);color:var(--brand)}
+.tools .like.on{background:var(--gold);color:#2a0710;border-color:var(--gold)}
+#toolForm{gap:12px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+input[type=range]{width:100%;accent-color:#7a1029}
+.ai{height:42px;border-radius:12px;border:1.5px dashed var(--brand);background:transparent;color:var(--brand);font-weight:700;font-size:14px;padding:0 14px;margin-top:8px}
+@media(prefers-color-scheme:dark){.ai{color:var(--gold);border-color:var(--gold)}}
 .hint{font-size:13px;color:var(--soft);margin:6px 0 0}
 </style>
 </head>
@@ -107,8 +116,10 @@ nav a.on{background:var(--cream);color:var(--brand)}
     <div id="custBox" hidden>
       <label class="l" for="ttl" data-t="ttl"></label><input type="text" id="ttl" maxlength="60">
       <label class="l" for="lyrIn" style="margin-top:10px" data-t="lyrL"></label><textarea id="lyrIn" rows="8"></textarea>
+      <button class="ai" id="aiLyr" type="button" data-t="aiLyr"></button>
     </div>
     <label class="tog"><input type="checkbox" id="cust"><span data-t="custom"></span></label>
+    <label class="tog"><input type="checkbox" id="instr"><span data-t="instr"></span></label>
     <div><span class="l" data-t="styleL"></span><div class="chips" id="cStyle"></div></div>
     <div><span class="l" data-t="voiceL"></span><div class="vrow"><b id="curVoice"></b><a href="#voices" data-t="change"></a></div></div>
     <div><span class="l" data-t="lenL"></span><div class="chips" id="cLen"></div></div>
@@ -120,6 +131,8 @@ nav a.on{background:var(--cream);color:var(--brand)}
     <div class="fig"><canvas id="cv"></canvas></div>
     <div class="now"><h2 id="nTitle"></h2><div class="meta" id="nMeta"></div></div>
     <div class="ctrl"><button class="pp" id="pp" type="button" aria-label="Play"></button><div class="bar" id="bar"><span><i id="prog"></i></span></div><span class="time" id="tm">0:00</span></div>
+    <div class="tools" id="tools"></div>
+    <div class="card" id="toolForm" hidden></div>
     <pre class="lyr" id="lyr"></pre>
     <div><button class="ghost" id="dl" type="button" data-t="dl"></button></div>
   </div>
@@ -142,6 +155,7 @@ nav a.on{background:var(--cream);color:var(--brand)}
 
 <section class="band" id="songs" style="padding-top:0">
   <h3 data-t="mine"></h3>
+  <div class="chips" id="sFilter" style="margin-bottom:12px"></div>
   <ul class="songs" id="songList"></ul>
 </section>
 
@@ -161,7 +175,7 @@ nav a.on{background:var(--cream);color:var(--brand)}
 const $=s=>document.querySelector(s);
 const A=window.Android||null;
 const T={
- te:{name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — నచ్చిన గొంతుతో పాట పాడిస్తాం',nStudio:'స్టూడియో',nVoices:'వాయిస్ లైబ్రరీ',nSongs:'నా పాటలు',nServer:'సర్వర్',
+ te:{instr:'మ్యూజిక్ మాత్రమే (పాట లేకుండా)',aiLyr:'✨ AI తో సాహిత్యం రాయించు',aiLyrWait:'సాహిత్యం రాస్తోంది…',aiLyrNeed:'ముందు పైన పాట పేరు రాయండి (అదే ఆలోచన)',tRename:'✎ పేరు',tExtend:'⟶ పొడిగించు',tCover:'⟳ కవర్ / రీమిక్స్',tReplace:'✂ భాగం మార్చు',tStems:'≋ Stems',extAdd:'ఎంత పొడిగించాలి',extLyr:'కొత్త సాహిత్యం (ఐచ్ఛికం)',cvStyle:'కొత్త శైలి',cvStr:'అసలు పాటకి ఎంత దగ్గరగా',near:'దగ్గరగా',far:'పూర్తిగా కొత్తగా',rpFrom:'మొదలు (నిమి:సె)',rpTo:'ముగింపు (నిమి:సె)',rpLyr:'ఆ భాగానికి కొత్త సాహిత్యం',rpHere:'ఇప్పటి స్థానం',make:'తయారు చేయి',stWait:'పాటను గొంతు, మ్యూజిక్‌గా విడదీస్తోంది…',stDone:'Stems సిద్ధం — నా పాటలు లో చూడండి',kVocals:'గొంతు మాత్రమే',kMusic:'మ్యూజిక్ మాత్రమే',kExt:'పొడిగింపు',kCover:'కవర్',kEdit:'మార్చినది',liked:'♥ నచ్చినవి',saveName:'సేవ్',busy:'ఒక పాట ఇంకా తయారవుతోంది — కాసేపు ఆగండి',upl:'పాటను సర్వర్‌కి పంపుతోంది…',badTime:'సమయం సరిగ్గా లేదు',newTitle:'కొత్త పేరు',name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — నచ్చిన గొంతుతో పాట పాడిస్తాం',nStudio:'స్టూడియో',nVoices:'వాయిస్ లైబ్రరీ',nSongs:'నా పాటలు',nServer:'సర్వర్',
   idea:'పాట దేని గురించి?',ph:'ఉదా: వర్షంలో తొలిప్రేమ గురించి ఒక మెలోడీ పాట',ttl:'పాట పేరు',lyrL:'మీ సాహిత్యం',lyrPh:'ప్రతి లైన్ కొత్త వరుసలో. మొదటి 2 లైన్లు పల్లవి.',custom:'నా సొంత సాహిత్యం ఇస్తాను',styleL:'శైలి',voiceL:'గొంతు',change:'మార్చు →',lenL:'నిడివి',create:'పాట సృష్టించు',
   making:'పాట తయారవుతోంది… 1–5 నిమిషాలు పట్టవచ్చు. యాప్ మూసేయకండి.',wait:'ఇంకా తయారవుతోంది…',voicing:'పాటను మీ గొంతులోకి మారుస్తోంది…',ready:'పాట సిద్ధం!',err:'పాట రాలేదు: ',timeout:'చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',needIdea:'ముందు పాట ఆలోచన రాయండి',needLyr:'సాహిత్యం రాయండి',needSrv:'ముందు సర్వర్ కనెక్ట్ చేయండి (కింద "సర్వర్")',
   dl:'ఫోన్‌లో సేవ్ చేయి (Music/Raagam)',saved:'Music/Raagam ఫోల్డర్‌లో సేవ్ అయింది',saveFail:'సేవ్ కాలేదు',old:'ఈ Android వెర్షన్‌లో సేవ్ సపోర్ట్ లేదు',mine:'నా పాటలు',empty:'ఇంకా పాటలు లేవు. పైన మొదటి పాట చేయండి.',noSong:'పాట సృష్టించండి — ఇక్కడ వినిపిస్తుంది',playErr:'ఈ పాట ఫైల్ ప్లే కాలేదు',
@@ -172,7 +186,7 @@ const T={
   stNone:'MP3 అప్‌లోడ్ చేయాలి',stUploaded:'నేర్చుకోవడానికి సిద్ధం',stRunning:'నేర్చుకుంటోంది… ({step})',stReady:'సిద్ధం ✓',stSaved:'ఫోన్‌లో సేవ్ ✓',stError:'error',stOffline:'సర్వర్ ఆఫ్‌లో ఉంది',stRestoring:'సర్వర్‌కి పంపుతోంది…',
   srvH:'Raagam Server',srvNote:'పాటలు మన సొంత సర్వర్ మీద తయారవుతాయి — ఉచితం, ఏ key అవసరం లేదు. Kaggle లో Raagam Server నోట్‌బుక్ ఆన్ చేసి "Connect" బటన్ నొక్కండి, లేదా link ఇక్కడ పెట్టండి.',srvL:'Server link',connect:'కనెక్ట్ చేయి',howTo:'సర్వర్ ఎలా ఆన్ చేయాలి:',on:'కనెక్ట్ అయింది',off:'కనెక్ట్ కాలేదు',checking:'చెక్ చేస్తోంది…',badLink:'ఇది సర్వర్ link కాదు. Kaggle notebook లో వచ్చే https://….trycloudflare.com link పెట్టండి.',srvDown:'సర్వర్ దొరకలేదు. Kaggle notebook రన్ అవుతుందా చూసి, కొత్త link తో మళ్లీ కనెక్ట్ చేయండి.',
   lang:'Telugu',st:{melody:'మెలోడీ',folk:'జానపదం',kuthu:'మాస్ బీట్',bhakti:'భక్తి',love:'ప్రేమ',sad:'విషాదం'}},
- ta:{name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — பிடித்த குரலில் பாட வைக்கிறோம்',nStudio:'ஸ்டுடியோ',nVoices:'குரல் நூலகம்',nSongs:'என் பாடல்கள்',nServer:'சர்வர்',
+ ta:{instr:'இசை மட்டும் (குரல் இல்லாமல்)',aiLyr:'✨ AI மூலம் வரிகள் எழுது',aiLyrWait:'வரிகள் எழுதப்படுகின்றன…',aiLyrNeed:'முதலில் மேலே பாடல் தலைப்பை எழுதுங்கள் (அதுவே யோசனை)',tRename:'✎ பெயர்',tExtend:'⟶ நீட்டி',tCover:'⟳ கவர் / ரீமிக்ஸ்',tReplace:'✂ பகுதியை மாற்று',tStems:'≋ Stems',extAdd:'எவ்வளவு நீட்டிக்க',extLyr:'புதிய வரிகள் (விருப்பம்)',cvStyle:'புதிய பாணி',cvStr:'அசல் பாடலுக்கு எவ்வளவு நெருக்கமாக',near:'நெருக்கமாக',far:'முழுதும் புதிதாக',rpFrom:'தொடக்கம் (நிமி:வி)',rpTo:'முடிவு (நிமி:வி)',rpLyr:'அந்தப் பகுதிக்கு புதிய வரிகள்',rpHere:'இப்போதைய இடம்',make:'உருவாக்கு',stWait:'பாடலைக் குரல், இசையாகப் பிரிக்கிறது…',stDone:'Stems தயார் — என் பாடல்களில் பாருங்கள்',kVocals:'குரல் மட்டும்',kMusic:'இசை மட்டும்',kExt:'நீட்டிப்பு',kCover:'கவர்',kEdit:'மாற்றியது',liked:'♥ பிடித்தவை',saveName:'சேமி',busy:'ஒரு பாடல் இன்னும் உருவாகிறது — சற்று காத்திருங்கள்',upl:'பாடலை சர்வருக்கு அனுப்புகிறது…',badTime:'நேரம் சரியில்லை',newTitle:'புதிய பெயர்',name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — பிடித்த குரலில் பாட வைக்கிறோம்',nStudio:'ஸ்டுடியோ',nVoices:'குரல் நூலகம்',nSongs:'என் பாடல்கள்',nServer:'சர்வர்',
   idea:'பாடல் எதைப் பற்றி?',ph:'எ.கா: மழையில் முதல் காதல் பற்றிய ஒரு மெல்லிசைப் பாடல்',ttl:'பாடல் தலைப்பு',lyrL:'உங்கள் வரிகள்',lyrPh:'ஒவ்வொரு வரியும் புதிய வரிசையில். முதல் 2 வரிகள் பல்லவி.',custom:'என் சொந்த வரிகளைத் தருகிறேன்',styleL:'பாணி',voiceL:'குரல்',change:'மாற்று →',lenL:'நீளம்',create:'பாடல் உருவாக்கு',
   making:'பாடல் உருவாகிறது… 1–5 நிமிடங்கள் ஆகலாம். செயலியை மூடாதீர்கள்.',wait:'இன்னும் உருவாகிறது…',voicing:'பாடலை உங்கள் குரலுக்கு மாற்றுகிறது…',ready:'பாடல் தயார்!',err:'பாடல் வரவில்லை: ',timeout:'அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.',needIdea:'முதலில் பாடல் யோசனையை எழுதுங்கள்',needLyr:'வரிகளை எழுதுங்கள்',needSrv:'முதலில் சர்வரை இணையுங்கள் (கீழே "சர்வர்")',
   dl:'போனில் சேமி (Music/Raagam)',saved:'Music/Raagam கோப்புறையில் சேமிக்கப்பட்டது',saveFail:'சேமிக்க முடியவில்லை',old:'இந்த Android பதிப்பில் சேமிப்பு ஆதரவு இல்லை',mine:'என் பாடல்கள்',empty:'இன்னும் பாடல்கள் இல்லை. மேலே முதல் பாடலை உருவாக்குங்கள்.',noSong:'பாடலை உருவாக்குங்கள் — இங்கே ஒலிக்கும்',playErr:'இந்தப் பாடல் கோப்பை இயக்க முடியவில்லை',
@@ -269,9 +283,11 @@ const myReady=m=>(A&&A.hasBackup(m.id))||(online&&srvVoices[m.id]&&srvVoices[m.i
 /* ---------- requests ---------- */
 function lyricTags(lines){const p=lines.slice(0,2),c=lines.slice(2),h=Math.ceil(c.length/2);
  let s='[Chorus]\n'+p.join('\n');if(c.length){s+='\n\n[Verse 1]\n'+c.slice(0,h).join('\n')+'\n\n[Chorus]\n'+p.join('\n');if(c.length>h)s+='\n\n[Verse 2]\n'+c.slice(h).join('\n')+'\n\n[Chorus]\n'+p.join('\n')}return s}
-function build(idea,lines,vid,style,len){
+function caption(style,vid){const S=STY[style],V=voiceOf(vid),LN=t('lang');return `${LN} ${S.en}, ${V.en}, ${S.inst}, emotional human vocals, clear ${LN} pronunciation`}
+function build(idea,lines,vid,style,len,instr){
  const S=STY[style],LN=t('lang'),V=voiceOf(vid);
  const base={vocal_language:lang,audio_duration:len,thinking:true,batch_size:1,audio_format:'mp3',bpm:S.bpm,use_random_seed:true};
+ if(instr)return Object.assign(base,{prompt:`instrumental only, no vocals, ${S.en}, ${S.inst}${idea?', inspired by: '+idea:''}`,lyrics:'[Instrumental]'});
  if(V.rvc)Object.assign(base,{_voice:V.rvc,_pitch:0});
  return lines.length?Object.assign(base,{prompt:`${LN} ${S.en}, ${V.en}, ${S.inst}, emotional human vocals, clear ${LN} pronunciation`,lyrics:lyricTags(lines)})
   :Object.assign(base,{sample_query:`An original ${S.en} sung in ${LN} with ${V.en}, ${S.inst}, about: ${idea}`});
@@ -285,11 +301,16 @@ function create(){
  const custom=$('#cust').checked;let lines=[],idea='',title='';
  if(custom){lines=$('#lyrIn').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,24);if(!lines.length){status(t('needLyr'));return}title=$('#ttl').value.trim()||lines[0].slice(0,40)}
  else{idea=$('#idea').value.trim();if(!idea){status(t('needIdea'));$('#idea').focus();return}title=idea.slice(0,48)}
+ const instr=$('#instr').checked;
+ runJob({title,lang,style:opt.style,voice:opt.voice,vlabel:instr?t('kMusic'):voiceLabel(opt.voice),len:opt.len,lyrics:lines.join('\n'),idea},build(idea,lines,opt.voice,opt.style,opt.len,instr));
+}
+function runJob(meta,body){
+ if(pending){status(t('busy'));return false}
  const id='s'+Date.now().toString(36);
- pending={id,title,lang,style:opt.style,voice:opt.voice,vlabel:voiceLabel(opt.voice),len:opt.len,lyrics:lines.join('\n'),idea,at:Date.now()};
+ pending=Object.assign({id,at:Date.now()},meta);
  $('#go').disabled=true;const st0=Date.now();status(t('making'));
  timer=setInterval(()=>{$('#go').textContent=fmt((Date.now()-st0)/1000)},1000);
- A.generate(id,'raagam',JSON.stringify(build(idea,lines,opt.voice,opt.style,opt.len)));
+ A.generate(id,'raagam',JSON.stringify(body));return true;
 }
 function preview(vid){
  if(!A)return;if(!online){status(t('srvDown'));location.hash='server';checkServer();return}
@@ -302,7 +323,7 @@ function preview(vid){
  A.generate(id,'raagam',JSON.stringify(build('',PREVIEW[lang],vid,style,20)));
 }
 function playPreview(key){A.stop();playing=false;started=false;ppIcon();previewKey=key;A.play(previews[key]);renderVoices()}
-window.onProg=(id,raw)=>{const d=JSON.parse(raw);if(!pending||pending.id!==id)return;if(d.step==='wait')status(t('wait'));if(d.step==='voice')status(t('voicing'))};
+window.onProg=(id,raw)=>{const d=JSON.parse(raw);if(!pending||pending.id!==id)return;if(d.step==='wait')status(t('wait'));if(d.step==='voice')status(t('voicing'));if(d.step==='upload')status(t('upl'))};
 window.onGen=(id,raw)=>{
  const d=JSON.parse(raw);
  const pk=Object.keys(pvMaking).find(k=>pvMaking[k]===id);
@@ -320,7 +341,7 @@ function select(s,auto){
  const m=$('#nMeta');m.textContent='';
  [s.lang==='te'?'తెలుగు':'தமிழ்',T[lang].st[s.style],s.vlabel||''].filter(Boolean).forEach(x=>m.appendChild(el('span','',x)));
  $('#lyr').textContent=s.lyrics||'';$('#pp').disabled=false;$('#dl').hidden=false;
- $('#prog').style.width='0';$('#tm').textContent='0:00';renderSongs();
+ $('#prog').style.width='0';$('#tm').textContent='0:00';renderSongs();renderTools();
  if(auto)toggle();else ppIcon();
 }
 function ppIcon(){$('#pp').innerHTML=playing?ICON.pause:ICON.play}
@@ -334,7 +355,7 @@ function toggle(){
 window.onEnd=()=>{if(previewKey){previewKey=null;renderVoices();return}playing=false;started=false;ppIcon();$('#prog').style.width='100%'};
 window.onPlayErr=()=>{previewKey=null;playing=false;started=false;ppIcon();status(t('playErr'))};
 function tick(){
- if(A&&cur&&!previewKey){const p=A.pos().split(',').map(Number);if(p[1]>0){$('#prog').style.width=(p[0]/p[1]*100)+'%';$('#tm').textContent=fmt(p[0]/1000)+' / '+fmt(p[1]/1000)}}
+ if(A&&cur&&!previewKey){const p=A.pos().split(',').map(Number);if(p[1]>0){if(!cur.dur){cur.dur=Math.round(p[1]/1000);sv('r-songs',songs)}$('#prog').style.width=(p[0]/p[1]*100)+'%';$('#tm').textContent=fmt(p[0]/1000)+' / '+fmt(p[1]/1000)}}
  drawK(performance.now()/1000);requestAnimationFrame(tick);
 }
 $('#bar').addEventListener('click',e=>{if(!A||!cur||!started)return;const r=e.currentTarget.getBoundingClientRect(),p=A.pos().split(',').map(Number);if(p[1]>0)A.seek(Math.round((e.clientX-r.left)/r.width*p[1]))});
@@ -414,13 +435,78 @@ window.onVoice=(kind,raw)=>{const o=JSON.parse(raw);
  else if(kind==='backup'||kind==='restore'){const m=myVoices.find(x=>x.id===o.name);if(m){m.backingUp=false;m.restoring=false}refreshVoices(false)}
 };
 
+/* ---------- Suno-style tools ---------- */
+let tool=null,sFilter='all';
+const songDur=s=>s.dur||s.len||120;
+const mmss=v=>{const m=String(v).trim().match(/^(\d+)(?::(\d{1,2}))?$/);if(!m)return NaN;return m[2]===undefined?+m[1]:(+m[1])*60+(+m[2])};
+function renderTools(){
+ const b=$('#tools');b.textContent='';if(!cur)return;
+ const like=el('button','like'+(cur.liked?' on':''),'♥');like.type='button';like.onclick=()=>{cur.liked=!cur.liked;sv('r-songs',songs);renderTools();renderSongs()};b.appendChild(like);
+ [['rename','tRename'],['extend','tExtend'],['cover','tCover'],['replace','tReplace'],['stems','tStems']].forEach(([k,lab])=>{
+  const x=el('button','',t(lab));x.type='button';x.setAttribute('aria-pressed',tool===k);x.onclick=()=>{tool=tool===k?null:k;renderTools();renderToolForm()};b.appendChild(x)});
+}
+function field(label,input){const d=el('div');const l=el('label','l',label);d.append(l,input);return d}
+function renderToolForm(){
+ const f=$('#toolForm');f.textContent='';f.hidden=!tool||!cur;if(f.hidden)return;
+ const go=el('button','go',t('make'));go.type='button';
+ if(tool==='rename'){
+  const i=el('input');i.type='text';i.value=cur.title;i.maxLength=60;f.append(field(t('newTitle'),i));go.textContent=t('saveName');
+  go.onclick=()=>{const v=i.value.trim();if(!v)return;cur.title=v;sv('r-songs',songs);$('#nTitle').textContent=v;tool=null;renderTools();renderToolForm();renderSongs()};
+ }else if(tool==='extend'){
+  let add=30;const ch=el('div','chips');[30,60,90].forEach(v=>{const c=el('button','chip','+'+fmt(v));c.type='button';c.setAttribute('aria-pressed',v===add);c.onclick=()=>{add=v;[...ch.children].forEach(x=>x.setAttribute('aria-pressed',x===c))};ch.appendChild(c)});
+  const ly=el('textarea');ly.rows=4;f.append(field(t('extAdd'),ch),field(t('extLyr'),ly));
+  go.onclick=()=>{const d=songDur(cur);const lines=ly.value.split('\n').map(x=>x.trim()).filter(Boolean);
+   edit({kind:'kExt',len:d+add,lyrics:[cur.lyrics,lines.join('\n')].filter(Boolean).join('\n')},
+    {task_type:'repaint',repainting_start:d,repainting_end:d+add,chunk_mask_mode:'explicit',audio_duration:d+add,
+     lyrics:lines.length?lyricTags(lines):(cur.lyrics?lyricTags(cur.lyrics.split('\n')):''),prompt:caption(cur.style,cur.voice)})};
+ }else if(tool==='cover'){
+  let style=cur.style;const ch=el('div','chips');Object.keys(STY).forEach(k=>{const c=el('button','chip',T[lang].st[k]);c.type='button';c.setAttribute('aria-pressed',k===style);c.onclick=()=>{style=k;[...ch.children].forEach(x=>x.setAttribute('aria-pressed',x===c))};ch.appendChild(c)});
+  const r=el('input');r.type='range';r.min='0.2';r.max='0.9';r.step='0.1';r.value='0.5';
+  const lab=el('div','row');lab.append(el('span','small',t('far')),el('span','small',t('near')));lab.style.justifyContent='space-between';
+  const vr=el('div','vrow');vr.append(el('b','',voiceLabel(opt.voice)));const a=el('a','',t('change'));a.href='#voices';vr.appendChild(a);
+  f.append(field(t('cvStyle'),ch),field(t('voiceL'),vr),field(t('cvStr'),r),lab);
+  go.onclick=()=>edit({kind:'kCover',style,voice:opt.voice,vlabel:voiceLabel(opt.voice),len:songDur(cur)},
+   {task_type:'cover',audio_cover_strength:+r.value,audio_duration:songDur(cur),prompt:caption(style,opt.voice),lyrics:cur.lyrics?lyricTags(cur.lyrics.split('\n')):''},opt.voice);
+ }else if(tool==='replace'){
+  const now=Math.floor((A?+A.pos().split(',')[0]:0)/1000);
+  const a=el('input');a.type='text';a.value=fmt(now);const b2=el('input');b2.type='text';b2.value=fmt(Math.min(songDur(cur),now+15));
+  const here=el('button','chip',t('rpHere'));here.type='button';here.onclick=()=>{const n=Math.floor(+A.pos().split(',')[0]/1000);a.value=fmt(n);b2.value=fmt(Math.min(songDur(cur),n+15))};
+  const row=el('div','row');row.append(field(t('rpFrom'),a),field(t('rpTo'),b2));
+  const ly=el('textarea');ly.rows=3;f.append(row,here,field(t('rpLyr'),ly));
+  go.onclick=()=>{const s1=mmss(a.value),s2=mmss(b2.value);if(!(s1>=0&&s2>s1)){status(t('badTime'));return}
+   const lines=ly.value.split('\n').map(x=>x.trim()).filter(Boolean);
+   edit({kind:'kEdit',len:songDur(cur)},{task_type:'repaint',repainting_start:s1,repainting_end:s2,chunk_mask_mode:'explicit',audio_duration:songDur(cur),
+    lyrics:lines.length?'[Verse]\n'+lines.join('\n'):(cur.lyrics?lyricTags(cur.lyrics.split('\n')):''),prompt:caption(cur.style,cur.voice)})};
+ }else if(tool==='stems'){
+  go.textContent=t('tStems');go.onclick=()=>{if(!online){status(t('srvDown'));return}if(pending){status(t('busy'));return}
+   const id='st'+Date.now().toString(36);stemsFor[id]=cur;status(t('stWait'));A.stems(id,cur.path);tool=null;renderTools();renderToolForm()};
+ }
+ f.appendChild(go);
+}
+function edit(meta,body,vid){
+ if(!online){status(t('srvDown'));checkServer();return}
+ const V=voiceOf(vid||cur.voice);
+ const full=Object.assign({vocal_language:cur.lang||lang,batch_size:1,audio_format:'mp3',use_random_seed:true,_src_local:cur.path},body);
+ if(V.rvc&&cur.vlabel!==t('kMusic'))Object.assign(full,{_voice:V.rvc,_pitch:0});
+ const m=Object.assign({},cur,meta,{title:cur.title+' ('+t(meta.kind)+')',parent:cur.id,liked:false,dur:0});delete m.path;delete m.id;
+ if(runJob(m,full)){tool=null;renderTools();renderToolForm();window.scrollTo({top:0,behavior:'smooth'})}
+}
+const stemsFor={};
+window.onStems=(id,raw)=>{const d=JSON.parse(raw),src=stemsFor[id];delete stemsFor[id];
+ if(d.error||!src){status(t('err')+(d.error||''));return}
+ [['vocals','kVocals'],['instrumental','kMusic']].forEach(([k,lab])=>songs.unshift(Object.assign({},src,{id:id+k,path:d[k],title:src.title+' ('+t(lab)+')',vlabel:t(lab),liked:false,dur:0,parent:src.id})));
+ sv('r-songs',songs);renderSongs();status(t('stDone'));
+};
+function renderSFilter(){const box=$('#sFilter');box.textContent='';[['all','fAll'],['liked','liked']].forEach(([k,lab])=>{const b=el('button','chip',t(lab));b.type='button';b.setAttribute('aria-pressed',sFilter===k);b.onclick=()=>{sFilter=k;renderSongs()};box.appendChild(b)})}
+
 /* ---------- songs ---------- */
 function renderSongs(){
  const ul=$('#songList');ul.textContent='';
  if(A)songs=songs.filter(s=>A.exists(s.path));
- if(!songs.length){ul.appendChild(el('p','empty',t('empty')));return}
- songs.forEach(s=>{const li=el('li',cur&&cur.id===s.id?'on':''),o=el('button','open'),d=el('button','del','✕');
-  o.type='button';o.append(el('b','',s.title),el('span','',[s.lang==='te'?'తెలుగు':'தமிழ்',T[lang].st[s.style],s.vlabel||''].filter(Boolean).join(' · ')));
+ renderSFilter();const list=sFilter==='liked'?songs.filter(s=>s.liked):songs;
+ if(!list.length){ul.appendChild(el('p','empty',t('empty')));return}
+ list.forEach(s=>{const li=el('li',cur&&cur.id===s.id?'on':''),o=el('button','open'),d=el('button','del','✕');
+  o.type='button';o.append(el('b','',(s.liked?'♥ ':'')+s.title),el('span','',[s.lang==='te'?'తెలుగు':'தமிழ்',T[lang].st[s.style],s.vlabel||''].filter(Boolean).join(' · ')));
   o.onclick=()=>{select(s,true);window.scrollTo({top:$('.player').offsetTop-60,behavior:'smooth'})};
   d.type='button';d.setAttribute('aria-label','Delete');
   d.onclick=()=>{if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='?';setTimeout(()=>{d.dataset.sure='';d.textContent='✕'},2500);return}
@@ -428,7 +514,7 @@ function renderSongs(){
    if(A)A.remove(s.path);songs=songs.filter(x=>x.id!==s.id);sv('r-songs',songs);renderSongs()};
   li.append(o,d);ul.appendChild(li)});
 }
-function emptyPlayer(){$('#nTitle').textContent=t('noSong');$('#nMeta').textContent='';$('#lyr').textContent='';$('#pp').disabled=true;$('#dl').hidden=true;$('#prog').style.width='0';$('#tm').textContent='0:00';ppIcon()}
+function emptyPlayer(){$('#tools').textContent='';$('#toolForm').hidden=true;$('#nTitle').textContent=t('noSong');$('#nMeta').textContent='';$('#lyr').textContent='';$('#pp').disabled=true;$('#dl').hidden=true;$('#prog').style.width='0';$('#tm').textContent='0:00';ppIcon()}
 
 /* ---------- chips & language ---------- */
 function chips(id,items,key,label){
@@ -446,7 +532,7 @@ function applyLang(){
  chips('#cLen',LENS,'len',v=>fmt(v));
  $('#curVoice').textContent=voiceLabel(opt.voice);
  if(cur)select(cur,false);else emptyPlayer();
- renderFilter();renderGen();renderVoices();renderSongs();pill(online?'on':'off');
+ renderFilter();renderGen();renderVoices();renderSongs();renderTools();renderToolForm();pill(online?'on':'off');
 }
 
 /* ---------- nav highlight ---------- */
@@ -459,6 +545,11 @@ $('#L-te').onclick=()=>{lang='te';applyLang()};$('#L-ta').onclick=()=>{lang='ta'
 $('#f').addEventListener('submit',e=>{e.preventDefault();create()});
 $('#cust').addEventListener('change',()=>{const c=$('#cust').checked;$('#custBox').hidden=!c;$('#ideaBox').hidden=c});
 $('#pp').onclick=toggle;
+$('#aiLyr').onclick=()=>{if(!A)return;if(!online){status(t('srvDown'));return}const idea=$('#ttl').value.trim();if(!idea){status(t('aiLyrNeed'));$('#ttl').focus();return}
+ status(t('aiLyrWait'));$('#aiLyr').disabled=true;
+ api('POST','/lyrics',{prompt:`${STY[opt.style].en} about: ${idea}`,lang},r=>{$('#aiLyr').disabled=false;
+  if(r.code!==200||!r.data||!r.data.lyrics){status(t('err')+(r.error||''));return}
+  $('#lyrIn').value=r.data.lyrics.replace(/^\s*\[[^\]]*\]\s*$/gm,'').replace(/\n{3,}/g,'\n\n').trim();status('')})};
 $('#dl').onclick=()=>{if(!cur||!A)return;const r=A.saveToPhone(cur.path,cur.title);status(r==='ok'?t('saved'):r==='old'?t('old'):t('saveFail'))};
 if(A)$('#kRU').value=A.getKey('raagamurl');
 const srvMsg=m=>{let e=$('#srvMsg');if(!e){e=el('p','st');e.id='srvMsg';$('#saveSrv').after(e)}e.textContent=m||''};
