@@ -48,6 +48,9 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService voiceWorker = Executors.newSingleThreadExecutor();
+    private static final int PICK_VOICE = 41;
+    private String pendingVoiceName = null;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -84,6 +87,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (mp != null) { mp.release(); mp = null; }
         worker.shutdownNow();
+        voiceWorker.shutdownNow();
         super.onDestroy();
     }
 
@@ -132,6 +136,78 @@ public class MainActivity extends Activity {
         r.body = in == null ? new byte[0] : readAll(in);
         c.disconnect();
         return r;
+    }
+
+    private static Resp httpBytes(String url, byte[] data, String hk, String hv) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(30000);
+        c.setReadTimeout(300000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setFixedLengthStreamingMode(data.length);
+        c.setRequestProperty("Content-Type", "application/octet-stream");
+        if (hk != null) c.setRequestProperty(hk, hv);
+        try (OutputStream o = c.getOutputStream()) { o.write(data); }
+        Resp r = new Resp();
+        r.code = c.getResponseCode();
+        InputStream in = r.code < 400 ? c.getInputStream() : c.getErrorStream();
+        r.body = in == null ? new byte[0] : readAll(in);
+        c.disconnect();
+        return r;
+    }
+
+    private String serverBase() {
+        String base = prefs.getString("key_raagamurl", "").trim();
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (!base.isEmpty() && !base.startsWith("http")) base = "https://" + base;
+        return base;
+    }
+
+    private String serverAuth() {
+        String key = prefs.getString("key_raagam", "").trim();
+        return key.isEmpty() ? null : "Bearer " + key;
+    }
+
+    private void voiceEvent(String kind, JSONObject data) { callback("onVoice", kind, data); }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_VOICE) return;
+        final String name = pendingVoiceName;
+        pendingVoiceName = null;
+        if (res != RESULT_OK || data == null || name == null) {
+            try { voiceEvent("upload", new JSONObject().put("cancel", true)); } catch (Exception ignored) { }
+            return;
+        }
+        final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        if (data.getClipData() != null) {
+            for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+        } else if (data.getData() != null) uris.add(data.getData());
+        voiceWorker.execute(() -> {
+            int done = 0, files = 0;
+            String err = null;
+            for (Uri u : uris) {
+                try {
+                    byte[] bytes;
+                    try (InputStream in = getContentResolver().openInputStream(u)) { bytes = readAll(in); }
+                    String type = getContentResolver().getType(u);
+                    String ext = type != null && type.contains("/") ? type.substring(type.indexOf('/') + 1) : "mp3";
+                    if (ext.equals("mpeg")) ext = "mp3";
+                    String url = serverBase() + "/voice/upload?name=" + Uri.encode(name) + "&ext=" + Uri.encode(ext);
+                    String auth = serverAuth();
+                    Resp r = httpBytes(url, bytes, auth == null ? null : "Authorization", auth);
+                    if (r.code != 200) { err = errText(r); continue; }
+                    files = new JSONObject(r.text()).optInt("files", files);
+                    done++;
+                } catch (Exception e) { err = String.valueOf(e.getMessage()); }
+            }
+            try {
+                JSONObject o = new JSONObject().put("done", done).put("total", uris.size()).put("files", files);
+                if (err != null) o.put("error", err);
+                voiceEvent("upload", o);
+            } catch (Exception ignored) { }
+        });
     }
 
     private static String errText(Resp r) {
@@ -219,6 +295,13 @@ public class MainActivity extends Activity {
         if (!base.startsWith("http")) base = "https://" + base;
         String auth = key.isEmpty() ? null : "Bearer " + key;
 
+        JSONObject req = new JSONObject(bodyJson);
+        String voice = req.optString("_voice", "");
+        int pitch = req.optInt("_pitch", 0);
+        req.remove("_voice");
+        req.remove("_pitch");
+        bodyJson = req.toString();
+
         Resp r = http("POST", base + "/release_task", bodyJson, auth == null ? null : "Authorization", auth);
         if (r.code != 200) throw new Exception(r.code == 401 ? "Server key తప్పు / server key wrong" : errText(r));
         JSONObject j = new JSONObject(r.text());
@@ -255,10 +338,34 @@ public class MainActivity extends Activity {
             }
             String file = first != null ? first.optString("file", "") : "";
             if (file.isEmpty()) throw new Exception("No audio file in result");
+            if (!voice.isEmpty()) {
+                progress(id, "voice");
+                file = singInVoice(base, auth, voice, file, pitch, id);
+            }
             String url = file.startsWith("http") ? file : base + (file.startsWith("/") ? "" : "/") + file;
             Resp a = http("GET", url, null, auth == null ? null : "Authorization", auth);
             if (a.code != 200 || a.body.length < 10000) throw new Exception("Audio download: " + errText(a));
             return a.body;
+        }
+        throw new Exception("TIMEOUT");
+    }
+
+    /** Ask our gateway to re-sing the finished song in the user's own trained voice. */
+    private String singInVoice(String base, String auth, String voice, String file, int pitch, String id) throws Exception {
+        String hk = auth == null ? null : "Authorization";
+        JSONObject b = new JSONObject().put("name", voice).put("file", file).put("pitch", pitch);
+        Resp r = http("POST", base + "/voice/sing", b.toString(), hk, auth);
+        if (r.code != 200) throw new Exception("Naa gonthu: " + errText(r));
+        String job = new JSONObject(r.text()).optString("id", "");
+        long deadline = System.currentTimeMillis() + 20 * 60 * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(5000);
+            Resp q = http("GET", base + "/voice/job?id=" + Uri.encode(job), null, hk, auth);
+            if (q.code != 200) continue;
+            JSONObject j = new JSONObject(q.text());
+            String st = j.optString("state", "");
+            if (st.equals("done")) return j.optString("file", "");
+            if (st.equals("error")) throw new Exception("Naa gonthu: " + j.optString("error", "failed"));
         }
         throw new Exception("TIMEOUT");
     }
@@ -287,6 +394,48 @@ public class MainActivity extends Activity {
                     callback("onGen", id, new JSONObject().put("path", out.getAbsolutePath()));
                 } catch (Throwable e) {
                     try { callback("onGen", id, new JSONObject().put("error", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pickVoice(String name) {
+            main.post(() -> {
+                pendingVoiceName = name;
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(i, PICK_VOICE); }
+                catch (Exception e) { pendingVoiceName = null; }
+            });
+        }
+
+        @JavascriptInterface
+        public void trainVoice(String name, int epochs) {
+            voiceWorker.execute(() -> {
+                try {
+                    String auth = serverAuth();
+                    JSONObject b = new JSONObject().put("name", name).put("epochs", epochs);
+                    Resp r = http("POST", serverBase() + "/voice/train", b.toString(), auth == null ? null : "Authorization", auth);
+                    JSONObject o = r.code == 200 ? new JSONObject(r.text()) : new JSONObject().put("error", errText(r));
+                    voiceEvent("train", o);
+                } catch (Exception e) {
+                    try { voiceEvent("train", new JSONObject().put("error", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void voiceStatus(String name) {
+            voiceWorker.execute(() -> {
+                try {
+                    String auth = serverAuth();
+                    Resp r = http("GET", serverBase() + "/voice/status?name=" + Uri.encode(name), null, auth == null ? null : "Authorization", auth);
+                    JSONObject o = r.code == 200 ? new JSONObject(r.text()) : new JSONObject().put("error", errText(r));
+                    voiceEvent("status", o);
+                } catch (Exception e) {
+                    try { voiceEvent("status", new JSONObject().put("error", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
                 }
             });
         }

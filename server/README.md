@@ -23,6 +23,18 @@ Raagam Server మన సొంత సర్వర్. ఏ paid API అవసర�
 6. Raagam app లో కిందకి వెళ్లి **Raagam Server URL**, **key** పెట్టి **సేవ్** నొక్కండి.
 7. పాట సృష్టించేటప్పుడు ఇంజిన్ **Raagam Server** ఎంచుకోండి.
 
+## నా గొంతు (మీ సొంత గొంతుతో పాటలు)
+
+1. సర్వర్ ఆన్ చేసి app లో URL, key పెట్టండి.
+2. App లో **నా గొంతు** సెక్షన్‌లో "ఇది నా సొంత గొంతు" టిక్ చేయండి.
+3. **MP3 అప్‌లోడ్** నొక్కి మీ గొంతు రికార్డింగ్స్ ఎంచుకోండి. మొత్తం 5–10 నిమిషాలు ఉండాలి. పాడినవి బెస్ట్, మాట్లాడినవి కూడా పనిచేస్తాయి. Background music ఉన్నా సర్వర్ గొంతు వేరు చేస్తుంది, కానీ శబ్దం లేనివి ఇంకా బాగుంటాయి.
+4. **గొంతు నేర్చుకో** నొక్కండి. Training కి 30–90 నిమిషాలు పట్టవచ్చు, ఆ సమయంలో Kaggle ఆన్‌లో ఉంచండి.
+5. "మీ గొంతు సిద్ధం ✓" వచ్చాక పాట సృష్టించేటప్పుడు **నా గొంతుతో పాడించు** టిక్ చేయండి.
+
+⚠️ Kaggle session ఆపేస్తే trained గొంతు పోతుంది (working folder clear అవుతుంది). తర్వాతి వెర్షన్‌లో దాన్ని సేవ్ చేసే ఏర్పాటు చేస్తాం.
+
+మీ సొంత గొంతు లేదా అనుమతి ఇచ్చిన వాళ్ల గొంతు మాత్రమే వాడండి. సినిమా సింగర్లు, ప్రముఖుల గొంతులు clone చేయకూడదు.
+
 ## గుర్తుంచుకోండి
 
 - Kaggle free GPU వారానికి సుమారు 30 గంటలు ఇస్తుంది. పాటలు అయిపోయాక notebook ఆపేయండి.
@@ -35,4 +47,5 @@ Raagam Server మన సొంత సర్వర్. ఏ paid API అవసర�
 - Model: [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5): 50+ భాషల lyrics, `vocal_language` = `te` / `ta`
 - API: `POST /release_task`, `POST /query_result`, `GET /v1/audio` (Bearer key)
 - Public link: Cloudflare quick tunnel (free, account అవసరం లేదు)
-- Next step: మీ సొంత గొంతు clone (open-source RVC, ఇదే Kaggle సర్వర్ మీద)
+- Own voice: [Applio](https://github.com/IAHispano/Applio) RVC training + inference, vocals split with [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
+- `raagam_gateway.py`: our own FastAPI server in front of ACE-Step that adds `/voice/*`

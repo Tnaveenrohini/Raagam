@@ -84,6 +84,7 @@ textarea{resize:vertical;min-height:88px}
     <label class="tog"><input type="checkbox" id="cust"><span data-t="custom"></span></label>
     <div><span class="l" data-t="styleL"></span><div class="chips" id="cStyle"></div></div>
     <div><span class="l" data-t="voiceL"></span><div class="chips" id="cVoice"></div></div>
+    <label class="tog"><input type="checkbox" id="myv"><span data-t="myv"></span></label>
     <div><span class="l" data-t="lenL"></span><div class="chips" id="cLen"></div></div>
     <div><span class="l" data-t="prov"></span><div class="chips" id="cProv"></div><p class="warn" id="provNote"></p></div>
     <button class="go" id="go" type="submit" data-t="create"></button>
@@ -100,6 +101,17 @@ textarea{resize:vertical;min-height:88px}
 </section>
 
 <section class="band">
+  <h3 data-t="vH"></h3>
+  <div class="card keys">
+    <p class="small" data-t="vIntro"></p>
+    <label class="tog"><input type="checkbox" id="vOk"><span data-t="vConsent"></span></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="save" id="vUp" type="button" data-t="vUp"></button><button class="save" id="vTrain" type="button" data-t="vTrain"></button><button class="chip" id="vCheck" type="button" data-t="vCheck"></button></div>
+    <p class="st" id="vst" aria-live="polite"></p>
+    <p class="small" data-t="vTip"></p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
   <h3 data-t="mine"></h3>
   <ul class="songs" id="songs"></ul>
 </section>
@@ -123,10 +135,10 @@ textarea{resize:vertical;min-height:88px}
 const $=s=>document.querySelector(s);
 const A=window.Android||null;
 const T={
- te:{name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — AI గొంతుతో పాట పాడిస్తాం',idea:'పాట దేని గురించి?',ph:'ఉదా: వర్షంలో తొలిప్రేమ గురించి ఒక మెలోడీ పాట',ttl:'పాట పేరు',lyrL:'మీ సాహిత్యం',lyrPh:'ప్రతి లైన్ కొత్త వరుసలో. మొదటి 2 లైన్లు పల్లవి.',custom:'నా సొంత సాహిత్యం ఇస్తాను',styleL:'శైలి',voiceL:'గొంతు',lenL:'నిడివి',prov:'AI ఇంజిన్',create:'పాట సృష్టించు',making:'పాట తయారవుతోంది… 1–5 నిమిషాలు పట్టవచ్చు. యాప్ మూసేయకండి.',wait:'ఇంకా తయారవుతోంది…',ready:'పాట సిద్ధం!',err:'పాట రాలేదు: ',noKey:'ముందు కింద ఈ ఇంజిన్ URL / కీ పెట్టండి',timeout:'చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',needIdea:'ముందు పాట ఆలోచన రాయండి',needLyr:'సాహిత్యం రాయండి',dl:'ఫోన్‌లో సేవ్ చేయి (Music/Raagam)',saved:'Music/Raagam ఫోల్డర్‌లో సేవ్ అయింది',saveFail:'సేవ్ కాలేదు',old:'ఈ ఫోన్ Android వెర్షన్‌లో సేవ్ సపోర్ట్ లేదు',mine:'నా పాటలు',empty:'ఇంకా పాటలు లేవు. పైన మొదటి పాట చేయండి.',noSong:'పాట సృష్టించండి — ఇక్కడ వినిపిస్తుంది',keysH:'సర్వర్ & API కీలు',rsNote:'Raagam Server మన సొంత సర్వర్ — పూర్తిగా ఉచితం. Kaggle లో Raagam Server నోట్‌బుక్ ఆన్ చేస్తే అది URL, key ఇస్తుంది; వాటిని ఇక్కడ పెట్టండి.',howTo:'ఎలా ఆన్ చేయాలి:',keyNote:'ModelsLab / ElevenLabs పెయిడ్ సర్వీసులు (ఐచ్ఛికం). మీ కీలు మీ ఫోన్‌లో మాత్రమే సేవ్ అవుతాయి.',getKey:'కీ ఇక్కడ తీసుకోండి:',saveKeys:'కీలు సేవ్ చేయి',keysSaved:'సేవ్ అయింది ✓',elNote:'ElevenLabs తెలుగును అధికారికంగా లిస్ట్ చేయలేదు — ఉచ్చారణ చెక్ చేయండి.',mlNote:'ModelsLab తెలుగు భాషకు సపోర్ట్ ఉంది.',playErr:'ఈ పాట ఫైల్ ప్లే కాలేదు',lang:'Telugu',
+ te:{vH:'నా గొంతు',vIntro:'మీ గొంతు MP3లు (మొత్తం 5–10 నిమిషాలు, శబ్దం లేకుండా) అప్‌లోడ్ చేసి "నేర్చుకో" నొక్కండి. తర్వాత పాటలు మీ గొంతులో వస్తాయి. Raagam Server ఆన్‌లో ఉండాలి.',vConsent:'ఇది నా సొంత గొంతు (లేదా ఆ వ్యక్తి అనుమతి ఉంది)',vUp:'MP3 అప్‌లోడ్',vTrain:'గొంతు నేర్చుకో',vCheck:'స్టేటస్ చూడు',vNeedConsent:'ముందు పైన టిక్ చేయండి',vNeedServer:'ముందు కింద Raagam Server URL, key పెట్టండి',vUploading:'అప్‌లోడ్ అవుతోంది…',vUploaded:'అప్‌లోడ్ అయింది — మొత్తం {n} ఫైల్స్',vTraining:'నేర్చుకుంటోంది… ({step}) 30–90 నిమిషాలు పట్టవచ్చు. Kaggle ఆన్‌లో ఉంచండి.',vReady:'మీ గొంతు సిద్ధం ✓ — "నా గొంతుతో పాడించు" టిక్ చేసి పాట చేయండి',vNone:'ఇంకా గొంతు అప్‌లోడ్ చేయలేదు',vErr:'గొంతు error: ',myv:'నా గొంతుతో పాడించు',myvNeed:'"నా గొంతు" కోసం Raagam Server ఇంజిన్ ఎంచుకోండి',voicing:'పాటను మీ గొంతులోకి మారుస్తోంది…',vTip:'పాట గొంతు (ఆడ/మగ) మీ గొంతుకు సరిపోయేలా ఎంచుకోండి.',name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — AI గొంతుతో పాట పాడిస్తాం',idea:'పాట దేని గురించి?',ph:'ఉదా: వర్షంలో తొలిప్రేమ గురించి ఒక మెలోడీ పాట',ttl:'పాట పేరు',lyrL:'మీ సాహిత్యం',lyrPh:'ప్రతి లైన్ కొత్త వరుసలో. మొదటి 2 లైన్లు పల్లవి.',custom:'నా సొంత సాహిత్యం ఇస్తాను',styleL:'శైలి',voiceL:'గొంతు',lenL:'నిడివి',prov:'AI ఇంజిన్',create:'పాట సృష్టించు',making:'పాట తయారవుతోంది… 1–5 నిమిషాలు పట్టవచ్చు. యాప్ మూసేయకండి.',wait:'ఇంకా తయారవుతోంది…',ready:'పాట సిద్ధం!',err:'పాట రాలేదు: ',noKey:'ముందు కింద ఈ ఇంజిన్ URL / కీ పెట్టండి',timeout:'చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',needIdea:'ముందు పాట ఆలోచన రాయండి',needLyr:'సాహిత్యం రాయండి',dl:'ఫోన్‌లో సేవ్ చేయి (Music/Raagam)',saved:'Music/Raagam ఫోల్డర్‌లో సేవ్ అయింది',saveFail:'సేవ్ కాలేదు',old:'ఈ ఫోన్ Android వెర్షన్‌లో సేవ్ సపోర్ట్ లేదు',mine:'నా పాటలు',empty:'ఇంకా పాటలు లేవు. పైన మొదటి పాట చేయండి.',noSong:'పాట సృష్టించండి — ఇక్కడ వినిపిస్తుంది',keysH:'సర్వర్ & API కీలు',rsNote:'Raagam Server మన సొంత సర్వర్ — పూర్తిగా ఉచితం. Kaggle లో Raagam Server నోట్‌బుక్ ఆన్ చేస్తే అది URL, key ఇస్తుంది; వాటిని ఇక్కడ పెట్టండి.',howTo:'ఎలా ఆన్ చేయాలి:',keyNote:'ModelsLab / ElevenLabs పెయిడ్ సర్వీసులు (ఐచ్ఛికం). మీ కీలు మీ ఫోన్‌లో మాత్రమే సేవ్ అవుతాయి.',getKey:'కీ ఇక్కడ తీసుకోండి:',saveKeys:'కీలు సేవ్ చేయి',keysSaved:'సేవ్ అయింది ✓',elNote:'ElevenLabs తెలుగును అధికారికంగా లిస్ట్ చేయలేదు — ఉచ్చారణ చెక్ చేయండి.',mlNote:'ModelsLab తెలుగు భాషకు సపోర్ట్ ఉంది.',playErr:'ఈ పాట ఫైల్ ప్లే కాలేదు',lang:'Telugu',
   st:{melody:'మెలోడీ',folk:'జానపదం',kuthu:'మాస్ బీట్',bhakti:'భక్తి',love:'ప్రేమ',sad:'విషాదం'},
   vo:{female:'ఆడ గొంతు',male:'మగ గొంతు',duet:'డ్యూయెట్'}},
- ta:{name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — AI குரலில் பாட வைக்கிறோம்',idea:'பாடல் எதைப் பற்றி?',ph:'எ.கா: மழையில் முதல் காதல் பற்றிய ஒரு மெல்லிசைப் பாடல்',ttl:'பாடல் தலைப்பு',lyrL:'உங்கள் வரிகள்',lyrPh:'ஒவ்வொரு வரியும் புதிய வரிசையில். முதல் 2 வரிகள் பல்லவி.',custom:'என் சொந்த வரிகளைத் தருகிறேன்',styleL:'பாணி',voiceL:'குரல்',lenL:'நீளம்',prov:'AI இயந்திரம்',create:'பாடல் உருவாக்கு',making:'பாடல் உருவாகிறது… 1–5 நிமிடங்கள் ஆகலாம். செயலியை மூடாதீர்கள்.',wait:'இன்னும் உருவாகிறது…',ready:'பாடல் தயார்!',err:'பாடல் வரவில்லை: ',noKey:'முதலில் கீழே இந்த இயந்திரத்தின் API விசையை இடுங்கள்',timeout:'அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.',needIdea:'முதலில் பாடல் யோசனையை எழுதுங்கள்',needLyr:'வரிகளை எழுதுங்கள்',dl:'போனில் சேமி (Music/Raagam)',saved:'Music/Raagam கோப்புறையில் சேமிக்கப்பட்டது',saveFail:'சேமிக்க முடியவில்லை',old:'இந்த Android பதிப்பில் சேமிப்பு ஆதரவு இல்லை',mine:'என் பாடல்கள்',empty:'இன்னும் பாடல்கள் இல்லை. மேலே முதல் பாடலை உருவாக்குங்கள்.',noSong:'பாடலை உருவாக்குங்கள் — இங்கே ஒலிக்கும்',keysH:'சர்வர் & API விசைகள்',rsNote:'Raagam Server நமது சொந்த சர்வர் — முழுவதும் இலவசம். Kaggle-ல் Raagam Server நோட்புக்கை இயக்கினால் அது URL, key தரும்; அவற்றை இங்கே இடுங்கள்.',howTo:'எப்படி இயக்குவது:',keyNote:'ModelsLab / ElevenLabs கட்டணச் சேவைகள் (விருப்பம்). உங்கள் விசைகள் உங்கள் போனில் மட்டுமே சேமிக்கப்படும்.',getKey:'விசையை இங்கே பெறுங்கள்:',saveKeys:'விசைகளைச் சேமி',keysSaved:'சேமிக்கப்பட்டது ✓',elNote:'ElevenLabs தமிழை அதிகாரப்பூர்வமாகப் பட்டியலிடவில்லை — உச்சரிப்பைச் சரிபார்க்கவும்.',mlNote:'ModelsLab தமிழ் மொழியை ஆதரிக்கிறது.',playErr:'இந்தப் பாடல் கோப்பை இயக்க முடியவில்லை',lang:'Tamil',
+ ta:{vH:'என் குரல்',vIntro:'உங்கள் குரல் MP3-களை (மொத்தம் 5–10 நிமிடங்கள், சத்தமில்லாமல்) பதிவேற்றி "கற்றுக்கொள்" அழுத்துங்கள். பிறகு பாடல்கள் உங்கள் குரலில் வரும். Raagam Server இயங்க வேண்டும்.',vConsent:'இது என் சொந்தக் குரல் (அல்லது அவர்களின் அனுமதி உள்ளது)',vUp:'MP3 பதிவேற்று',vTrain:'குரலைக் கற்றுக்கொள்',vCheck:'நிலையைப் பார்',vNeedConsent:'முதலில் மேலே டிக் செய்யுங்கள்',vNeedServer:'முதலில் கீழே Raagam Server URL, key இடுங்கள்',vUploading:'பதிவேற்றப்படுகிறது…',vUploaded:'பதிவேற்றப்பட்டது — மொத்தம் {n} கோப்புகள்',vTraining:'கற்றுக்கொள்கிறது… ({step}) 30–90 நிமிடங்கள் ஆகலாம். Kaggle-ஐ இயக்கத்தில் வையுங்கள்.',vReady:'உங்கள் குரல் தயார் ✓ — "என் குரலில் பாட வை" டிக் செய்து பாடல் உருவாக்குங்கள்',vNone:'இன்னும் குரல் பதிவேற்றவில்லை',vErr:'குரல் பிழை: ',myv:'என் குரலில் பாட வை',myvNeed:'"என் குரல்"-க்கு Raagam Server இயந்திரத்தைத் தேர்ந்தெடுங்கள்',voicing:'பாடலை உங்கள் குரலுக்கு மாற்றுகிறது…',vTip:'பாடல் குரலை (பெண்/ஆண்) உங்கள் குரலுக்குப் பொருந்துமாறு தேர்ந்தெடுங்கள்.',name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — AI குரலில் பாட வைக்கிறோம்',idea:'பாடல் எதைப் பற்றி?',ph:'எ.கா: மழையில் முதல் காதல் பற்றிய ஒரு மெல்லிசைப் பாடல்',ttl:'பாடல் தலைப்பு',lyrL:'உங்கள் வரிகள்',lyrPh:'ஒவ்வொரு வரியும் புதிய வரிசையில். முதல் 2 வரிகள் பல்லவி.',custom:'என் சொந்த வரிகளைத் தருகிறேன்',styleL:'பாணி',voiceL:'குரல்',lenL:'நீளம்',prov:'AI இயந்திரம்',create:'பாடல் உருவாக்கு',making:'பாடல் உருவாகிறது… 1–5 நிமிடங்கள் ஆகலாம். செயலியை மூடாதீர்கள்.',wait:'இன்னும் உருவாகிறது…',ready:'பாடல் தயார்!',err:'பாடல் வரவில்லை: ',noKey:'முதலில் கீழே இந்த இயந்திரத்தின் API விசையை இடுங்கள்',timeout:'அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.',needIdea:'முதலில் பாடல் யோசனையை எழுதுங்கள்',needLyr:'வரிகளை எழுதுங்கள்',dl:'போனில் சேமி (Music/Raagam)',saved:'Music/Raagam கோப்புறையில் சேமிக்கப்பட்டது',saveFail:'சேமிக்க முடியவில்லை',old:'இந்த Android பதிப்பில் சேமிப்பு ஆதரவு இல்லை',mine:'என் பாடல்கள்',empty:'இன்னும் பாடல்கள் இல்லை. மேலே முதல் பாடலை உருவாக்குங்கள்.',noSong:'பாடலை உருவாக்குங்கள் — இங்கே ஒலிக்கும்',keysH:'சர்வர் & API விசைகள்',rsNote:'Raagam Server நமது சொந்த சர்வர் — முழுவதும் இலவசம். Kaggle-ல் Raagam Server நோட்புக்கை இயக்கினால் அது URL, key தரும்; அவற்றை இங்கே இடுங்கள்.',howTo:'எப்படி இயக்குவது:',keyNote:'ModelsLab / ElevenLabs கட்டணச் சேவைகள் (விருப்பம்). உங்கள் விசைகள் உங்கள் போனில் மட்டுமே சேமிக்கப்படும்.',getKey:'விசையை இங்கே பெறுங்கள்:',saveKeys:'விசைகளைச் சேமி',keysSaved:'சேமிக்கப்பட்டது ✓',elNote:'ElevenLabs தமிழை அதிகாரப்பூர்வமாகப் பட்டியலிடவில்லை — உச்சரிப்பைச் சரிபார்க்கவும்.',mlNote:'ModelsLab தமிழ் மொழியை ஆதரிக்கிறது.',playErr:'இந்தப் பாடல் கோப்பை இயக்க முடியவில்லை',lang:'Tamil',
   st:{melody:'மெலடி',folk:'நாட்டுப்புறம்',kuthu:'குத்து',bhakti:'பக்தி',love:'காதல்',sad:'சோகம்'},
   vo:{female:'பெண் குரல்',male:'ஆண் குரல்',duet:'டூயட்'}}
 };
@@ -140,6 +152,7 @@ const STY={
 };
 const VO={female:'warm expressive female lead vocal',male:'soulful male lead vocal',duet:'male and female duet vocals'};
 const LENS=[60,120,180,240];
+const VOICE='naa-gonthu';
 const PROV={raagam:'Raagam Server',modelslab:'ModelsLab',eleven:'ElevenLabs'};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -164,6 +177,7 @@ function build(idea,lines){
  const S=STY[opt.style],LN=t('lang'),code=lang;
  if(opt.prov==='raagam'){
   const base={vocal_language:code,audio_duration:opt.len,thinking:true,batch_size:1,audio_format:'mp3',bpm:S.bpm,use_random_seed:true};
+  if($('#myv').checked)Object.assign(base,{_voice:VOICE,_pitch:0});
   return lines.length?Object.assign(base,{prompt:`${LN} ${S.en}, ${VO[opt.voice]}, ${S.inst}, emotional human vocals`,lyrics:lyricTags(lines)})
    :Object.assign(base,{sample_query:`An original ${S.en} sung in ${LN} with ${VO[opt.voice]}, ${S.inst}, about: ${idea}`});
  }
@@ -180,17 +194,18 @@ function build(idea,lines){
 /* ---------- create ---------- */
 function create(){
  if(pending)return;if(!A){status('Android app lo matrame pani chestundi');return}
+ if($('#myv').checked&&opt.prov!=='raagam'){status(t('myvNeed'));return}
  const key=A.getKey(opt.prov==='raagam'?'raagamurl':opt.prov);if(!key){status(t('noKey'));$(opt.prov==='raagam'?'#kRU':opt.prov==='eleven'?'#kEL':'#kML').focus();return}
  const custom=$('#cust').checked;let lines=[],idea='',title='';
  if(custom){lines=$('#lyrIn').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,24);if(!lines.length){status(t('needLyr'));return}title=$('#ttl').value.trim()||lines[0].slice(0,40)}
  else{idea=$('#idea').value.trim();if(!idea){status(t('needIdea'));$('#idea').focus();return}title=idea.slice(0,48)}
  const id='s'+Date.now().toString(36);
- pending={id,title,lang,style:opt.style,voice:opt.voice,prov:opt.prov,len:opt.len,lyrics:lines.join('\n'),idea,at:Date.now()};
+ pending={id,title,lang,style:opt.style,voice:opt.voice,mine:$('#myv').checked,prov:opt.prov,len:opt.len,lyrics:lines.join('\n'),idea,at:Date.now()};
  $('#go').disabled=true;const st0=Date.now();status(t('making'));
  timer=setInterval(()=>{$('#go').textContent=fmt((Date.now()-st0)/1000)},1000);
  A.generate(id,opt.prov,JSON.stringify(build(idea,lines)));
 }
-window.onProg=(id,raw)=>{if(!pending||pending.id!==id)return;const d=JSON.parse(raw);if(d.step==='wait')status(t('wait'))};
+window.onProg=(id,raw)=>{if(!pending||pending.id!==id)return;const d=JSON.parse(raw);if(d.step==='wait')status(t('wait'));if(d.step==='voice')status(t('voicing'))};
 window.onGen=(id,raw)=>{
  if(!pending||pending.id!==id)return;const d=JSON.parse(raw),s=pending;pending=null;clearInterval(timer);
  $('#go').disabled=false;$('#go').textContent=t('create');
@@ -203,7 +218,7 @@ function select(s,auto){
  if(A)A.stop();playing=false;started=false;cur=s;
  $('#nTitle').textContent=s.title;
  const m=$('#nMeta');m.textContent='';
- [s.lang==='te'?'తెలుగు':'தமிழ்',T[lang].st[s.style],T[lang].vo[s.voice],PROV[s.prov]].forEach(x=>{const e=document.createElement('span');e.textContent=x;m.appendChild(e)});
+ [s.lang==='te'?'తెలుగు':'தமிழ்',T[lang].st[s.style],s.mine?t('vH'):T[lang].vo[s.voice],PROV[s.prov]].forEach(x=>{const e=document.createElement('span');e.textContent=x;m.appendChild(e)});
  $('#lyr').textContent=s.lyrics||'';$('#pp').disabled=false;$('#dl').hidden=false;
  $('#prog').style.width='0';$('#tm').textContent='0:00';renderSongs();
  if(auto)toggle();else ppIcon();
@@ -260,6 +275,27 @@ function renderSongs(){
   li.append(o,d);ul.appendChild(li)});
 }
 function emptyPlayer(){$('#nTitle').textContent=t('noSong');$('#nMeta').textContent='';$('#lyr').textContent='';$('#pp').disabled=true;$('#dl').hidden=true;$('#prog').style.width='0';$('#tm').textContent='0:00';ppIcon()}
+
+/* ---------- naa gonthu ---------- */
+let vPoll=0;
+const vs=m=>{$('#vst').textContent=m||''};
+const hasServer=()=>A&&A.getKey('raagamurl');
+function vStep(o){
+ if(o.error){vs(t('vErr')+o.error);return}
+ if(o.state==='ready'){vs(t('vReady'));clearInterval(vPoll);vPoll=0;return}
+ if(o.state==='running'){vs(t('vTraining').replace('{step}',o.step||'…'));if(!vPoll)vPoll=setInterval(()=>A.voiceStatus(VOICE),30000);return}
+ if(o.state==='error'){vs(t('vErr')+(o.error||''));clearInterval(vPoll);vPoll=0;return}
+ if(o.state==='uploaded'){vs(t('vUploaded').replace('{n}',o.files||0));return}
+ vs(t('vNone'));
+}
+window.onVoice=(kind,raw)=>{const o=JSON.parse(raw);
+ if(kind==='upload'){if(o.cancel){vs('');return}if(o.error&&!o.done){vs(t('vErr')+o.error);return}vs(t('vUploaded').replace('{n}',o.files||o.done))}
+ else if(kind==='train'){if(o.error){vs(t('vErr')+o.error);return}vStep({state:'running',step:'queued'})}
+ else vStep(o);
+};
+$('#vUp').onclick=()=>{if(!A)return;if(!$('#vOk').checked){vs(t('vNeedConsent'));return}if(!hasServer()){vs(t('vNeedServer'));return}vs(t('vUploading'));A.pickVoice(VOICE)};
+$('#vTrain').onclick=()=>{if(!A)return;if(!$('#vOk').checked){vs(t('vNeedConsent'));return}if(!hasServer()){vs(t('vNeedServer'));return}A.trainVoice(VOICE,150)};
+$('#vCheck').onclick=()=>{if(!A)return;if(!hasServer()){vs(t('vNeedServer'));return}A.voiceStatus(VOICE)};
 
 /* ---------- language ---------- */
 function applyLang(){
