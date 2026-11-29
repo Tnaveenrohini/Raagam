@@ -1,0 +1,313 @@
+package com.tnaveenrohini.raagam;
+
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Raagam: the UI lives in assets/index.html (WebView). This class does the work the
+ * page cannot: calling the AI music APIs, saving MP3 files, playing them, storing keys.
+ */
+public class MainActivity extends Activity {
+
+    private static final String ELEVEN_URL = "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128";
+    private static final String MODELSLAB_URL = "https://modelslab.com/api/v6/voice/song_generator";
+
+    private WebView web;
+    private MediaPlayer mp;
+    private SharedPreferences prefs;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        prefs = getSharedPreferences("raagam", MODE_PRIVATE);
+        getWindow().setStatusBarColor(0xFF7A1029);
+        getWindow().setNavigationBarColor(0xFF1F060C);
+
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("file".equals(u.getScheme())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;
+            }
+        });
+        web.loadUrl("file:///android_asset/index.html");
+        setContentView(web);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (mp != null) { mp.release(); mp = null; }
+        worker.shutdownNow();
+        super.onDestroy();
+    }
+
+    // ---------- helpers ----------
+
+    private void js(String code) {
+        main.post(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
+    private void callback(String fn, String id, JSONObject data) {
+        js("window." + fn + "&&window." + fn + "(" + JSONObject.quote(id) + "," + JSONObject.quote(data.toString()) + ")");
+    }
+
+    private File songDir() {
+        File d = new File(getFilesDir(), "songs");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    private static class Resp { int code; byte[] body; String text() { return new String(body, StandardCharsets.UTF_8); } }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        return out.toByteArray();
+    }
+
+    private static Resp http(String method, String url, String body, String hk, String hv) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(30000);
+        c.setReadTimeout(420000);
+        c.setRequestMethod(method);
+        c.setRequestProperty("Accept", "*/*");
+        if (hk != null) c.setRequestProperty(hk, hv);
+        if (body != null) {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+        }
+        Resp r = new Resp();
+        r.code = c.getResponseCode();
+        InputStream in = r.code < 400 ? c.getInputStream() : c.getErrorStream();
+        r.body = in == null ? new byte[0] : readAll(in);
+        c.disconnect();
+        return r;
+    }
+
+    private static String errText(Resp r) {
+        String t = r.text();
+        try {
+            JSONObject j = new JSONObject(t);
+            Object d = j.opt("detail");
+            if (d instanceof JSONObject) return ((JSONObject) d).optString("message", d.toString());
+            if (d != null) return d.toString();
+            if (j.has("message")) return j.optString("message");
+        } catch (Exception ignored) { }
+        return "HTTP " + r.code + (t.isEmpty() ? "" : ": " + t.substring(0, Math.min(200, t.length())));
+    }
+
+    private static String first(JSONArray a) {
+        if (a == null || a.length() == 0) return null;
+        String s = a.optString(0, null);
+        return (s == null || s.isEmpty()) ? null : s;
+    }
+
+    private void progress(String id, String step) {
+        try { callback("onProg", id, new JSONObject().put("step", step)); } catch (Exception ignored) { }
+    }
+
+    private byte[] elevenLabs(String body) throws Exception {
+        String key = prefs.getString("key_eleven", "");
+        if (key.isEmpty()) throw new Exception("NO_KEY");
+        Resp r = http("POST", ELEVEN_URL, body, "xi-api-key", key);
+        if (r.code != 200) throw new Exception(errText(r));
+        if (r.body.length < 10000) throw new Exception(errText(r));
+        return r.body;
+    }
+
+    private byte[] modelsLab(String id, String bodyJson) throws Exception {
+        String key = prefs.getString("key_modelslab", "");
+        if (key.isEmpty()) throw new Exception("NO_KEY");
+        JSONObject b = new JSONObject(bodyJson);
+        b.put("key", key);
+        Resp r = http("POST", MODELSLAB_URL, b.toString(), null, null);
+        JSONObject j;
+        try { j = new JSONObject(r.text()); } catch (Exception e) { throw new Exception(errText(r)); }
+        String fetchUrl = j.optString("fetch_result", "");
+        long deadline = System.currentTimeMillis() + 9 * 60 * 1000L;
+
+        while (true) {
+            String st = j.optString("status", "");
+            if (st.equals("error") || st.equals("failed")) throw new Exception(j.optString("message", j.toString()));
+            String link = first(j.optJSONArray("output"));
+            if (link == null) link = first(j.optJSONArray("future_links"));
+            if (link == null) link = first(j.optJSONArray("links"));
+
+            if (link != null) {
+                Resp a = http("GET", link, null, null, null);
+                if (a.code == 200 && a.body.length > 20000) return a.body;
+            } else if (st.equals("success")) {
+                throw new Exception("No audio link in result");
+            }
+
+            if (System.currentTimeMillis() > deadline) throw new Exception("TIMEOUT");
+            progress(id, "wait");
+            int eta = Math.max(8, Math.min(30, j.optInt("eta", 15)));
+            Thread.sleep(eta * 1000L);
+
+            if (!fetchUrl.isEmpty()) {
+                JSONObject fb = new JSONObject().put("key", key);
+                Resp f = http("POST", fetchUrl, fb.toString(), null, null);
+                try {
+                    JSONObject nj = new JSONObject(f.text());
+                    if (!nj.has("future_links") && j.has("future_links")) nj.put("future_links", j.get("future_links"));
+                    j = nj;
+                } catch (Exception ignored) { /* keep old j and retry */ }
+            }
+        }
+    }
+
+    // ---------- bridge for the page ----------
+
+    private class Bridge {
+
+        @JavascriptInterface
+        public String getKey(String provider) { return prefs.getString("key_" + provider, ""); }
+
+        @JavascriptInterface
+        public void setKey(String provider, String value) {
+            prefs.edit().putString("key_" + provider, value == null ? "" : value.trim()).apply();
+        }
+
+        @JavascriptInterface
+        public void generate(String id, String provider, String bodyJson) {
+            worker.execute(() -> {
+                try {
+                    progress(id, "start");
+                    byte[] audio = "eleven".equals(provider) ? elevenLabs(bodyJson) : modelsLab(id, bodyJson);
+                    File out = new File(songDir(), id + ".mp3");
+                    try (FileOutputStream o = new FileOutputStream(out)) { o.write(audio); }
+                    callback("onGen", id, new JSONObject().put("path", out.getAbsolutePath()));
+                } catch (Throwable e) {
+                    try { callback("onGen", id, new JSONObject().put("error", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void play(String path) {
+            main.post(() -> {
+                try {
+                    if (mp != null) mp.release();
+                    mp = new MediaPlayer();
+                    mp.setDataSource(path);
+                    mp.setOnCompletionListener(m -> js("window.onEnd&&window.onEnd()"));
+                    mp.prepare();
+                    mp.start();
+                } catch (Exception e) {
+                    mp = null;
+                    js("window.onPlayErr&&window.onPlayErr()");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pause() { main.post(() -> { if (mp != null && mp.isPlaying()) mp.pause(); }); }
+
+        @JavascriptInterface
+        public void resume() { main.post(() -> { if (mp != null) mp.start(); }); }
+
+        @JavascriptInterface
+        public void stop() { main.post(() -> { if (mp != null) { mp.release(); mp = null; } }); }
+
+        @JavascriptInterface
+        public void seek(int ms) { main.post(() -> { if (mp != null) mp.seekTo(ms); }); }
+
+        @JavascriptInterface
+        public String pos() {
+            try {
+                MediaPlayer m = mp;
+                if (m == null) return "0,0,0";
+                return m.getCurrentPosition() + "," + m.getDuration() + "," + (m.isPlaying() ? 1 : 0);
+            } catch (Exception e) { return "0,0,0"; }
+        }
+
+        @JavascriptInterface
+        public boolean exists(String path) { return path != null && new File(path).exists(); }
+
+        @JavascriptInterface
+        public void remove(String path) { if (path != null) new File(path).delete(); }
+
+        @JavascriptInterface
+        public String saveToPhone(String path, String title) {
+            if (Build.VERSION.SDK_INT < 29) return "old";
+            try {
+                String name = title.replaceAll("[\\\\/:*?\"<>|]", "").trim();
+                if (name.isEmpty()) name = "Raagam";
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Audio.Media.DISPLAY_NAME, name + ".mp3");
+                v.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg");
+                v.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Raagam");
+                v.put(MediaStore.Audio.Media.TITLE, name);
+                Uri uri = getContentResolver().insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), v);
+                if (uri == null) return "fail";
+                try (OutputStream o = getContentResolver().openOutputStream(uri);
+                     InputStream in = new FileInputStream(path)) {
+                    byte[] buf = new byte[16384];
+                    int n;
+                    while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                }
+                return "ok";
+            } catch (Exception e) {
+                return "fail";
+            }
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            main.post(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+            });
+        }
+    }
+}
