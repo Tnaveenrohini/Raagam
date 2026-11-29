@@ -207,6 +207,62 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Our own server: ACE-Step 1.5 (open source, MIT) running on a free Kaggle GPU,
+     * reached through the URL the Raagam Server notebook prints.
+     */
+    private byte[] ownServer(String id, String bodyJson) throws Exception {
+        String base = prefs.getString("key_raagamurl", "").trim();
+        String key = prefs.getString("key_raagam", "").trim();
+        if (base.isEmpty()) throw new Exception("NO_KEY");
+        while (base.endsWith("/")) base = base.substring(0, base.length() - 1);
+        if (!base.startsWith("http")) base = "https://" + base;
+        String auth = key.isEmpty() ? null : "Bearer " + key;
+
+        Resp r = http("POST", base + "/release_task", bodyJson, auth == null ? null : "Authorization", auth);
+        if (r.code != 200) throw new Exception(r.code == 401 ? "Server key తప్పు / server key wrong" : errText(r));
+        JSONObject j = new JSONObject(r.text());
+        JSONObject data = j.optJSONObject("data");
+        String task = data != null ? data.optString("task_id", "") : j.optString("task_id", "");
+        if (task.isEmpty()) throw new Exception(j.optString("error", "No task id"));
+
+        long deadline = System.currentTimeMillis() + 20 * 60 * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(5000);
+            JSONObject q = new JSONObject().put("task_id_list", new JSONArray().put(task));
+            Resp qr = http("POST", base + "/query_result", q.toString(), auth == null ? null : "Authorization", auth);
+            if (qr.code != 200) continue;
+            JSONObject qj;
+            try { qj = new JSONObject(qr.text()); } catch (Exception e) { continue; }
+            JSONArray arr = qj.optJSONArray("data");
+            if (arr == null || arr.length() == 0) continue;
+            JSONObject item = arr.optJSONObject(0);
+            if (item == null) continue;
+            int st = item.optInt("status", 0);
+            if (st == 0) { progress(id, "wait"); continue; }
+
+            Object res = item.opt("result");
+            if (res instanceof String) {
+                try { res = new org.json.JSONTokener((String) res).nextValue(); } catch (Exception ignored) { }
+            }
+            JSONObject first = null;
+            if (res instanceof JSONArray) first = ((JSONArray) res).optJSONObject(0);
+            else if (res instanceof JSONObject) first = (JSONObject) res;
+
+            if (st == 2) {
+                String msg = first != null ? first.optString("error", first.optString("message", "")) : "";
+                throw new Exception(msg.isEmpty() ? "Server lo paata fail ayyindi" : msg);
+            }
+            String file = first != null ? first.optString("file", "") : "";
+            if (file.isEmpty()) throw new Exception("No audio file in result");
+            String url = file.startsWith("http") ? file : base + (file.startsWith("/") ? "" : "/") + file;
+            Resp a = http("GET", url, null, auth == null ? null : "Authorization", auth);
+            if (a.code != 200 || a.body.length < 10000) throw new Exception("Audio download: " + errText(a));
+            return a.body;
+        }
+        throw new Exception("TIMEOUT");
+    }
+
     // ---------- bridge for the page ----------
 
     private class Bridge {
@@ -224,7 +280,8 @@ public class MainActivity extends Activity {
             worker.execute(() -> {
                 try {
                     progress(id, "start");
-                    byte[] audio = "eleven".equals(provider) ? elevenLabs(bodyJson) : modelsLab(id, bodyJson);
+                    byte[] audio = "raagam".equals(provider) ? ownServer(id, bodyJson)
+                            : "eleven".equals(provider) ? elevenLabs(bodyJson) : modelsLab(id, bodyJson);
                     File out = new File(songDir(), id + ".mp3");
                     try (FileOutputStream o = new FileOutputStream(out)) { o.write(audio); }
                     callback("onGen", id, new JSONObject().put("path", out.getAbsolutePath()));

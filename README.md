@@ -4,12 +4,13 @@ An Android app for AI songs with human-like singing, in **Telugu and Tamil only*
 
 - Write a song idea (AI writes the lyrics), or give your own lyrics
 - Pick a style (melody, folk, kuthu/mass, bhakti, love, sad), a voice (female, male, duet) and a length
-- Two AI engines: **ModelsLab** (Telugu `te` and Tamil `ta` supported) and **ElevenLabs Music v2**
+- **Raagam Server** (our own, free): open-source ACE-Step 1.5 on a free Kaggle GPU. Setup: [server/README.md](server/README.md)
+- Optional paid engines: **ModelsLab** (Telugu `te` and Tamil `ta` supported) and **ElevenLabs Music v2**
 - Play songs inside the app, keep them in "My songs", save MP3s to `Music/Raagam`
 
 ## API keys
 
-Both engines are paid services. Add your key in the app (bottom of the screen). It is stored only on the phone.
+Raagam Server needs only the URL and key its notebook prints. ModelsLab and ElevenLabs are paid services. Add your key in the app (bottom of the screen). It is stored only on the phone.
 
 - ModelsLab: https://modelslab.com/dashboard/api-keys
 - ElevenLabs: https://elevenlabs.io/app/settings/api-keys (music API needs a paid plan)

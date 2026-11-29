@@ -107,6 +107,9 @@ textarea{resize:vertical;min-height:88px}
 <section class="band" style="padding-top:0">
   <h3 data-t="keysH"></h3>
   <div class="card keys">
+    <p class="small" data-t="rsNote"></p>
+    <div><label class="l" for="kRU">Raagam Server URL</label><input type="text" id="kRU" autocomplete="off" placeholder="https://....trycloudflare.com"></div>
+    <div><label class="l" for="kRK">Raagam Server key</label><input type="password" id="kRK" autocomplete="off"><p class="small"><span data-t="howTo"></span> <a href="https://github.com/Tnaveenrohini/Raagam/blob/main/server/README.md">Raagam Server guide</a></p></div>
     <p class="small" data-t="keyNote"></p>
     <div><label class="l" for="kML">ModelsLab API key</label><input type="password" id="kML" autocomplete="off"><p class="small"><span data-t="getKey"></span> <a href="https://modelslab.com/dashboard/api-keys">modelslab.com</a></p></div>
     <div><label class="l" for="kEL">ElevenLabs API key</label><input type="password" id="kEL" autocomplete="off"><p class="small"><span data-t="getKey"></span> <a href="https://elevenlabs.io/app/settings/api-keys">elevenlabs.io</a></p></div>
@@ -120,10 +123,10 @@ textarea{resize:vertical;min-height:88px}
 const $=s=>document.querySelector(s);
 const A=window.Android||null;
 const T={
- te:{name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — AI గొంతుతో పాట పాడిస్తాం',idea:'పాట దేని గురించి?',ph:'ఉదా: వర్షంలో తొలిప్రేమ గురించి ఒక మెలోడీ పాట',ttl:'పాట పేరు',lyrL:'మీ సాహిత్యం',lyrPh:'ప్రతి లైన్ కొత్త వరుసలో. మొదటి 2 లైన్లు పల్లవి.',custom:'నా సొంత సాహిత్యం ఇస్తాను',styleL:'శైలి',voiceL:'గొంతు',lenL:'నిడివి',prov:'AI ఇంజిన్',create:'పాట సృష్టించు',making:'పాట తయారవుతోంది… 1–5 నిమిషాలు పట్టవచ్చు. యాప్ మూసేయకండి.',wait:'ఇంకా తయారవుతోంది…',ready:'పాట సిద్ధం!',err:'పాట రాలేదు: ',noKey:'ముందు కింద ఈ ఇంజిన్ API కీ పెట్టండి',timeout:'చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',needIdea:'ముందు పాట ఆలోచన రాయండి',needLyr:'సాహిత్యం రాయండి',dl:'ఫోన్‌లో సేవ్ చేయి (Music/Raagam)',saved:'Music/Raagam ఫోల్డర్‌లో సేవ్ అయింది',saveFail:'సేవ్ కాలేదు',old:'ఈ ఫోన్ Android వెర్షన్‌లో సేవ్ సపోర్ట్ లేదు',mine:'నా పాటలు',empty:'ఇంకా పాటలు లేవు. పైన మొదటి పాట చేయండి.',noSong:'పాట సృష్టించండి — ఇక్కడ వినిపిస్తుంది',keysH:'API కీలు',keyNote:'మనిషిలా పాడే గొంతు కోసం AI మ్యూజిక్ సర్వీస్ కీ కావాలి (పెయిడ్). మీ కీ మీ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది.',getKey:'కీ ఇక్కడ తీసుకోండి:',saveKeys:'కీలు సేవ్ చేయి',keysSaved:'సేవ్ అయింది ✓',elNote:'ElevenLabs తెలుగును అధికారికంగా లిస్ట్ చేయలేదు — ఉచ్చారణ చెక్ చేయండి.',mlNote:'ModelsLab తెలుగు భాషకు సపోర్ట్ ఉంది.',playErr:'ఈ పాట ఫైల్ ప్లే కాలేదు',lang:'Telugu',
+ te:{name:'రాగం',tag:'మీ ఆలోచన చెప్పండి — AI గొంతుతో పాట పాడిస్తాం',idea:'పాట దేని గురించి?',ph:'ఉదా: వర్షంలో తొలిప్రేమ గురించి ఒక మెలోడీ పాట',ttl:'పాట పేరు',lyrL:'మీ సాహిత్యం',lyrPh:'ప్రతి లైన్ కొత్త వరుసలో. మొదటి 2 లైన్లు పల్లవి.',custom:'నా సొంత సాహిత్యం ఇస్తాను',styleL:'శైలి',voiceL:'గొంతు',lenL:'నిడివి',prov:'AI ఇంజిన్',create:'పాట సృష్టించు',making:'పాట తయారవుతోంది… 1–5 నిమిషాలు పట్టవచ్చు. యాప్ మూసేయకండి.',wait:'ఇంకా తయారవుతోంది…',ready:'పాట సిద్ధం!',err:'పాట రాలేదు: ',noKey:'ముందు కింద ఈ ఇంజిన్ URL / కీ పెట్టండి',timeout:'చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.',needIdea:'ముందు పాట ఆలోచన రాయండి',needLyr:'సాహిత్యం రాయండి',dl:'ఫోన్‌లో సేవ్ చేయి (Music/Raagam)',saved:'Music/Raagam ఫోల్డర్‌లో సేవ్ అయింది',saveFail:'సేవ్ కాలేదు',old:'ఈ ఫోన్ Android వెర్షన్‌లో సేవ్ సపోర్ట్ లేదు',mine:'నా పాటలు',empty:'ఇంకా పాటలు లేవు. పైన మొదటి పాట చేయండి.',noSong:'పాట సృష్టించండి — ఇక్కడ వినిపిస్తుంది',keysH:'సర్వర్ & API కీలు',rsNote:'Raagam Server మన సొంత సర్వర్ — పూర్తిగా ఉచితం. Kaggle లో Raagam Server నోట్‌బుక్ ఆన్ చేస్తే అది URL, key ఇస్తుంది; వాటిని ఇక్కడ పెట్టండి.',howTo:'ఎలా ఆన్ చేయాలి:',keyNote:'ModelsLab / ElevenLabs పెయిడ్ సర్వీసులు (ఐచ్ఛికం). మీ కీలు మీ ఫోన్‌లో మాత్రమే సేవ్ అవుతాయి.',getKey:'కీ ఇక్కడ తీసుకోండి:',saveKeys:'కీలు సేవ్ చేయి',keysSaved:'సేవ్ అయింది ✓',elNote:'ElevenLabs తెలుగును అధికారికంగా లిస్ట్ చేయలేదు — ఉచ్చారణ చెక్ చేయండి.',mlNote:'ModelsLab తెలుగు భాషకు సపోర్ట్ ఉంది.',playErr:'ఈ పాట ఫైల్ ప్లే కాలేదు',lang:'Telugu',
   st:{melody:'మెలోడీ',folk:'జానపదం',kuthu:'మాస్ బీట్',bhakti:'భక్తి',love:'ప్రేమ',sad:'విషాదం'},
   vo:{female:'ఆడ గొంతు',male:'మగ గొంతు',duet:'డ్యూయెట్'}},
- ta:{name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — AI குரலில் பாட வைக்கிறோம்',idea:'பாடல் எதைப் பற்றி?',ph:'எ.கா: மழையில் முதல் காதல் பற்றிய ஒரு மெல்லிசைப் பாடல்',ttl:'பாடல் தலைப்பு',lyrL:'உங்கள் வரிகள்',lyrPh:'ஒவ்வொரு வரியும் புதிய வரிசையில். முதல் 2 வரிகள் பல்லவி.',custom:'என் சொந்த வரிகளைத் தருகிறேன்',styleL:'பாணி',voiceL:'குரல்',lenL:'நீளம்',prov:'AI இயந்திரம்',create:'பாடல் உருவாக்கு',making:'பாடல் உருவாகிறது… 1–5 நிமிடங்கள் ஆகலாம். செயலியை மூடாதீர்கள்.',wait:'இன்னும் உருவாகிறது…',ready:'பாடல் தயார்!',err:'பாடல் வரவில்லை: ',noKey:'முதலில் கீழே இந்த இயந்திரத்தின் API விசையை இடுங்கள்',timeout:'அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.',needIdea:'முதலில் பாடல் யோசனையை எழுதுங்கள்',needLyr:'வரிகளை எழுதுங்கள்',dl:'போனில் சேமி (Music/Raagam)',saved:'Music/Raagam கோப்புறையில் சேமிக்கப்பட்டது',saveFail:'சேமிக்க முடியவில்லை',old:'இந்த Android பதிப்பில் சேமிப்பு ஆதரவு இல்லை',mine:'என் பாடல்கள்',empty:'இன்னும் பாடல்கள் இல்லை. மேலே முதல் பாடலை உருவாக்குங்கள்.',noSong:'பாடலை உருவாக்குங்கள் — இங்கே ஒலிக்கும்',keysH:'API விசைகள்',keyNote:'மனிதர் போல் பாடும் குரலுக்கு AI இசைச் சேவையின் விசை தேவை (கட்டணம்). உங்கள் விசை உங்கள் போனில் மட்டுமே சேமிக்கப்படும்.',getKey:'விசையை இங்கே பெறுங்கள்:',saveKeys:'விசைகளைச் சேமி',keysSaved:'சேமிக்கப்பட்டது ✓',elNote:'ElevenLabs தமிழை அதிகாரப்பூர்வமாகப் பட்டியலிடவில்லை — உச்சரிப்பைச் சரிபார்க்கவும்.',mlNote:'ModelsLab தமிழ் மொழியை ஆதரிக்கிறது.',playErr:'இந்தப் பாடல் கோப்பை இயக்க முடியவில்லை',lang:'Tamil',
+ ta:{name:'ராகம்',tag:'உங்கள் யோசனையைச் சொல்லுங்கள் — AI குரலில் பாட வைக்கிறோம்',idea:'பாடல் எதைப் பற்றி?',ph:'எ.கா: மழையில் முதல் காதல் பற்றிய ஒரு மெல்லிசைப் பாடல்',ttl:'பாடல் தலைப்பு',lyrL:'உங்கள் வரிகள்',lyrPh:'ஒவ்வொரு வரியும் புதிய வரிசையில். முதல் 2 வரிகள் பல்லவி.',custom:'என் சொந்த வரிகளைத் தருகிறேன்',styleL:'பாணி',voiceL:'குரல்',lenL:'நீளம்',prov:'AI இயந்திரம்',create:'பாடல் உருவாக்கு',making:'பாடல் உருவாகிறது… 1–5 நிமிடங்கள் ஆகலாம். செயலியை மூடாதீர்கள்.',wait:'இன்னும் உருவாகிறது…',ready:'பாடல் தயார்!',err:'பாடல் வரவில்லை: ',noKey:'முதலில் கீழே இந்த இயந்திரத்தின் API விசையை இடுங்கள்',timeout:'அதிக நேரம் ஆனது. மீண்டும் முயற்சிக்கவும்.',needIdea:'முதலில் பாடல் யோசனையை எழுதுங்கள்',needLyr:'வரிகளை எழுதுங்கள்',dl:'போனில் சேமி (Music/Raagam)',saved:'Music/Raagam கோப்புறையில் சேமிக்கப்பட்டது',saveFail:'சேமிக்க முடியவில்லை',old:'இந்த Android பதிப்பில் சேமிப்பு ஆதரவு இல்லை',mine:'என் பாடல்கள்',empty:'இன்னும் பாடல்கள் இல்லை. மேலே முதல் பாடலை உருவாக்குங்கள்.',noSong:'பாடலை உருவாக்குங்கள் — இங்கே ஒலிக்கும்',keysH:'சர்வர் & API விசைகள்',rsNote:'Raagam Server நமது சொந்த சர்வர் — முழுவதும் இலவசம். Kaggle-ல் Raagam Server நோட்புக்கை இயக்கினால் அது URL, key தரும்; அவற்றை இங்கே இடுங்கள்.',howTo:'எப்படி இயக்குவது:',keyNote:'ModelsLab / ElevenLabs கட்டணச் சேவைகள் (விருப்பம்). உங்கள் விசைகள் உங்கள் போனில் மட்டுமே சேமிக்கப்படும்.',getKey:'விசையை இங்கே பெறுங்கள்:',saveKeys:'விசைகளைச் சேமி',keysSaved:'சேமிக்கப்பட்டது ✓',elNote:'ElevenLabs தமிழை அதிகாரப்பூர்வமாகப் பட்டியலிடவில்லை — உச்சரிப்பைச் சரிபார்க்கவும்.',mlNote:'ModelsLab தமிழ் மொழியை ஆதரிக்கிறது.',playErr:'இந்தப் பாடல் கோப்பை இயக்க முடியவில்லை',lang:'Tamil',
   st:{melody:'மெலடி',folk:'நாட்டுப்புறம்',kuthu:'குத்து',bhakti:'பக்தி',love:'காதல்',sad:'சோகம்'},
   vo:{female:'பெண் குரல்',male:'ஆண் குரல்',duet:'டூயட்'}}
 };
@@ -137,10 +140,10 @@ const STY={
 };
 const VO={female:'warm expressive female lead vocal',male:'soulful male lead vocal',duet:'male and female duet vocals'};
 const LENS=[60,120,180,240];
-const PROV={modelslab:'ModelsLab',eleven:'ElevenLabs'};
+const PROV={raagam:'Raagam Server',modelslab:'ModelsLab',eleven:'ElevenLabs'};
 const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let lang=ld('r-lang','te'),opt=ld('r-opt',{style:'melody',voice:'female',len:120,prov:'modelslab'}),songs=ld('r-songs',[]),cur=null,pending=null,timer=0,poll=0,playing=false;
+let lang=ld('r-lang','te'),opt=ld('r-opt',{style:'melody',voice:'female',len:120,prov:'raagam'}),songs=ld('r-songs',[]),cur=null,pending=null,timer=0,poll=0,playing=false;
 const t=k=>T[lang][k];
 const status=m=>{$('#st').textContent=m||''};
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -152,13 +155,18 @@ function chips(id,items,key,label){
  items.forEach(v=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label(v);b.setAttribute('aria-pressed',opt[key]===v);
   b.onclick=()=>{opt[key]=v;sv('r-opt',opt);[...box.children].forEach((c,i)=>c.setAttribute('aria-pressed',items[i]===v));if(key==='prov')provNote()};box.appendChild(b)});
 }
-const provNote=()=>{$('#provNote').textContent=opt.prov==='eleven'?t('elNote'):t('mlNote')};
+const provNote=()=>{$('#provNote').textContent=opt.prov==='raagam'?t('rsNote'):opt.prov==='eleven'?t('elNote'):t('mlNote')};
 
 /* ---------- request builders ---------- */
 function lyricTags(lines){const p=lines.slice(0,2),c=lines.slice(2),h=Math.ceil(c.length/2);
  let s='[Chorus]\n'+p.join('\n');if(c.length){s+='\n\n[Verse 1]\n'+c.slice(0,h).join('\n')+'\n\n[Chorus]\n'+p.join('\n');if(c.length>h)s+='\n\n[Verse 2]\n'+c.slice(h).join('\n')+'\n\n[Chorus]\n'+p.join('\n')}return s}
 function build(idea,lines){
  const S=STY[opt.style],LN=t('lang'),code=lang;
+ if(opt.prov==='raagam'){
+  const base={vocal_language:code,audio_duration:opt.len,thinking:true,batch_size:1,audio_format:'mp3',bpm:S.bpm,use_random_seed:true};
+  return lines.length?Object.assign(base,{prompt:`${LN} ${S.en}, ${VO[opt.voice]}, ${S.inst}, emotional human vocals`,lyrics:lyricTags(lines)})
+   :Object.assign(base,{sample_query:`An original ${S.en} sung in ${LN} with ${VO[opt.voice]}, ${S.inst}, about: ${idea}`});
+ }
  if(opt.prov==='eleven'){
   let p=`A ${S.en} sung entirely in ${LN} language with native ${LN} pronunciation. ${VO[opt.voice]}, human and emotional. Instruments: ${S.inst}. Around ${S.bpm} BPM. Clear vocals, full mix.`;
   p+=lines.length?`\nSing exactly these ${LN} lyrics:\n${lyricTags(lines)}`:`\nWrite and sing original ${LN} lyrics (pallavi and charanam) about: ${idea}`;
@@ -172,7 +180,7 @@ function build(idea,lines){
 /* ---------- create ---------- */
 function create(){
  if(pending)return;if(!A){status('Android app lo matrame pani chestundi');return}
- const key=A.getKey(opt.prov);if(!key){status(t('noKey'));$(opt.prov==='eleven'?'#kEL':'#kML').focus();return}
+ const key=A.getKey(opt.prov==='raagam'?'raagamurl':opt.prov);if(!key){status(t('noKey'));$(opt.prov==='raagam'?'#kRU':opt.prov==='eleven'?'#kEL':'#kML').focus();return}
  const custom=$('#cust').checked;let lines=[],idea='',title='';
  if(custom){lines=$('#lyrIn').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,24);if(!lines.length){status(t('needLyr'));return}title=$('#ttl').value.trim()||lines[0].slice(0,40)}
  else{idea=$('#idea').value.trim();if(!idea){status(t('needIdea'));$('#idea').focus();return}title=idea.slice(0,48)}
@@ -274,8 +282,8 @@ $('#f').addEventListener('submit',e=>{e.preventDefault();create()});
 $('#cust').addEventListener('change',()=>{const c=$('#cust').checked;$('#custBox').hidden=!c;$('#ideaBox').hidden=c});
 $('#pp').onclick=toggle;
 $('#dl').onclick=()=>{if(!cur||!A)return;const r=A.saveToPhone(cur.path,cur.title);status(r==='ok'?t('saved'):r==='old'?t('old'):t('saveFail'))};
-if(A){$('#kML').value=A.getKey('modelslab');$('#kEL').value=A.getKey('eleven')}
-$('#saveKeys').onclick=()=>{if(!A)return;A.setKey('modelslab',$('#kML').value);A.setKey('eleven',$('#kEL').value);$('#kst').textContent=t('keysSaved')};
+if(A){$('#kML').value=A.getKey('modelslab');$('#kEL').value=A.getKey('eleven');$('#kRU').value=A.getKey('raagamurl');$('#kRK').value=A.getKey('raagam')}
+$('#saveKeys').onclick=()=>{if(!A)return;A.setKey('raagamurl',$('#kRU').value);A.setKey('raagam',$('#kRK').value);A.setKey('modelslab',$('#kML').value);A.setKey('eleven',$('#kEL').value);$('#kst').textContent=t('keysSaved')};
 document.querySelectorAll('.keys a').forEach(a=>a.addEventListener('click',e=>{if(A){e.preventDefault();A.openUrl(a.href)}}));
 applyLang();requestAnimationFrame(tick);
 }
