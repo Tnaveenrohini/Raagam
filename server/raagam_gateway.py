@@ -7,6 +7,10 @@ Raagam Gateway: our own server in front of ACE-Step 1.5, plus "Naa Gonthu" (your
   GET  /voice/status?name=                 -> {"state": none|uploaded|running|ready|error, ...}
   POST /voice/sing    {"name","file"}      -> re-sing an ACE-Step song in that voice (job)
   GET  /voice/job?id=  /voice/file?id=     -> job state, finished MP3
+  GET  /voice/list                         -> every voice on this server and its state
+  GET  /voice/export?name=                 -> zip of a trained voice (the app keeps it as a backup)
+  POST /voice/import?name=                 -> body = that zip; restores the voice on a fresh server
+  POST /voice/delete?name=                 -> removes a voice from this server
 
 Run: RAAGAM_KEY=... uvicorn raagam_gateway:app --host 127.0.0.1 --port 8000
 """
@@ -19,6 +23,7 @@ import threading
 import time
 import urllib.parse
 import uuid
+import zipfile
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -218,6 +223,73 @@ async def voice_status(req: Request, name: str):
         return {"state": "ready", "files": len(raw_files(name))}
     n = len(raw_files(name))
     return {"state": "uploaded" if n else "none", "files": n}
+
+
+def _state(name):
+    st = train_state.get(name, {})
+    if st.get("state") in ("running", "error"):
+        return {"name": name, "state": st["state"], "step": st.get("step", ""), "error": st.get("error", "")}
+    if find_model(name)[0]:
+        return {"name": name, "state": "ready"}
+    return {"name": name, "state": "uploaded" if raw_files(name) else "none"}
+
+
+@app.get("/voice/list")
+async def voice_list(req: Request):
+    auth(req)
+    names = set(train_state)
+    if os.path.isdir(VOICES):
+        names |= set(os.listdir(VOICES))
+    if os.path.isdir(f"{APPLIO}/logs"):
+        names |= {n for n in os.listdir(f"{APPLIO}/logs") if find_model(n)[0]}
+    return {"voices": [_state(n) for n in sorted(names)]}
+
+
+@app.get("/voice/export")
+async def voice_export(req: Request, name: str):
+    auth(req)
+    name = safe(name)
+    pth, idx = find_model(name)
+    if not pth:
+        raise HTTPException(404, "voice not trained")
+    z = f"{JOBS}/{name}-export.zip"
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as zf:
+        zf.write(pth, "model.pth")
+        zf.write(idx, "model.index")
+    return FileResponse(z, media_type="application/zip", filename=f"{name}.zip")
+
+
+@app.post("/voice/import")
+async def voice_import(req: Request, name: str):
+    auth(req)
+    name = safe(name)
+    data = await req.body()
+    tmp = f"{JOBS}/{name}-import.zip"
+    with open(tmp, "wb") as f:
+        f.write(data)
+    d = f"{APPLIO}/logs/{name}"
+    os.makedirs(d, exist_ok=True)
+    try:
+        with zipfile.ZipFile(tmp) as zf:
+            with zf.open("model.pth") as src, open(f"{d}/{name}_import.pth", "wb") as dst:
+                dst.write(src.read())
+            with zf.open("model.index") as src, open(f"{d}/added_{name}_import.index", "wb") as dst:
+                dst.write(src.read())
+    except Exception:
+        raise HTTPException(400, "bad voice backup")
+    train_state.pop(name, None)
+    return _state(name)
+
+
+@app.post("/voice/delete")
+async def voice_delete(req: Request, name: str):
+    auth(req)
+    name = safe(name)
+    import shutil
+    shutil.rmtree(f"{VOICES}/{name}", ignore_errors=True)
+    shutil.rmtree(f"{APPLIO}/logs/{name}", ignore_errors=True)
+    train_state.pop(name, None)
+    return {"ok": True}
 
 
 # ---------------- Naa Gonthu: sing a song in that voice ----------------

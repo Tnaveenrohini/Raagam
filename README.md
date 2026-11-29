@@ -1,19 +1,16 @@
 # Raagam · రాగం · ராகம்
 
-An Android app for AI songs with human-like singing, in **Telugu and Tamil only**.
+An Android app for AI songs with human-like singing, in **Telugu and Tamil only**. No API keys, no paid services.
 
 - Write a song idea (AI writes the lyrics), or give your own lyrics
-- Pick a style (melody, folk, kuthu/mass, bhakti, love, sad), a voice (female, male, duet) and a length
-- **Raagam Server** (our own, free): open-source ACE-Step 1.5 on a free Kaggle GPU. Setup: [server/README.md](server/README.md)
-- Optional paid engines: **ModelsLab** (Telugu `te` and Tamil `ta` supported) and **ElevenLabs Music v2**
-- Play songs inside the app, keep them in "My songs", save MP3s to `Music/Raagam`
+- Pick a style (melody, folk, kuthu/mass, bhakti, love, sad) and a length
+- **Voice Library**: 10 built-in Raagam voices with ▶ previews, plus **your own voices** (upload MP3s, train once, the trained voice is kept on the phone and restored to a new server automatically)
+- Play songs in the app, keep them in "My songs", save MP3s to `Music/Raagam`
 
-## API keys
+## Raagam Server
 
-Raagam Server needs only the URL and key its notebook prints. ModelsLab and ElevenLabs are paid services. Add your key in the app (bottom of the screen). It is stored only on the phone.
-
-- ModelsLab: https://modelslab.com/dashboard/api-keys
-- ElevenLabs: https://elevenlabs.io/app/settings/api-keys (music API needs a paid plan)
+Songs are made on our own server: open-source ACE-Step 1.5 (songs) + Applio RVC (your voice) on a free Kaggle GPU.
+Setup: [server/README.md](server/README.md). The notebook shows a **Connect** button that opens the app and links it, no typing.
 
 ## Build
 
@@ -23,4 +20,6 @@ All builds are signed with the same key (`app/raagam.jks`), so a new APK install
 ## Code
 
 - `app/src/main/assets/index.html`: the whole UI (WebView)
-- `app/src/main/java/.../MainActivity.java`: API calls, MP3 saving, playback, key storage
+- `app/src/main/java/.../MainActivity.java`: server calls, MP3 saving, playback, voice upload/backup, `raagam://connect` link
+- `server/raagam_gateway.py`: our FastAPI server (ACE-Step pass-through + `/voice/*`)
+- `server/raagam_server.ipynb`: Kaggle notebook that installs and runs everything

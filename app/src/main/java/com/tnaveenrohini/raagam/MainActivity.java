@@ -74,8 +74,26 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        handleConnect(getIntent());
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (handleConnect(intent)) js("window.onConnect&&window.onConnect()");
+    }
+
+    /** raagam://connect?u=https://xxxx.trycloudflare.com saves the server link, no typing. */
+    private boolean handleConnect(Intent intent) {
+        if (intent == null || intent.getData() == null) return false;
+        Uri d = intent.getData();
+        if (!"raagam".equals(d.getScheme())) return false;
+        String u = d.getQueryParameter("u");
+        if (u == null || !u.startsWith("https://")) return false;
+        prefs.edit().putString("key_raagamurl", u).apply();
+        return true;
     }
 
     @Override
@@ -169,6 +187,18 @@ public class MainActivity extends Activity {
     }
 
     private void voiceEvent(String kind, JSONObject data) { callback("onVoice", kind, data); }
+
+    private File voiceBackup(String name) {
+        File d = new File(getFilesDir(), "voices");
+        if (!d.exists()) d.mkdirs();
+        return new File(d, name.replaceAll("[^a-zA-Z0-9_-]", "") + ".zip");
+    }
+
+    private static void copy(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[65536];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
@@ -395,6 +425,81 @@ public class MainActivity extends Activity {
                 } catch (Throwable e) {
                     try { callback("onGen", id, new JSONObject().put("error", String.valueOf(e.getMessage()))); } catch (Exception ignored) { }
                 }
+            });
+        }
+
+        /** Generic call to our server; answer arrives in window.onApi(reqId, json). */
+        @JavascriptInterface
+        public void api(String reqId, String method, String path, String body) {
+            voiceWorker.execute(() -> {
+                JSONObject out = new JSONObject();
+                try {
+                    String auth = serverAuth();
+                    String base = serverBase();
+                    if (base.isEmpty()) throw new Exception("NO_SERVER");
+                    Resp r = http(method, base + path, "POST".equals(method) ? (body == null || body.isEmpty() ? "{}" : body) : null,
+                            auth == null ? null : "Authorization", auth);
+                    out.put("code", r.code);
+                    if (r.code == 200) out.put("data", new org.json.JSONTokener(r.text()).nextValue());
+                    else out.put("error", errText(r));
+                } catch (Exception e) {
+                    try { out.put("code", 0).put("error", String.valueOf(e.getMessage())); } catch (Exception ignored) { }
+                }
+                callback("onApi", reqId, out);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasBackup(String name) { return voiceBackup(name).length() > 1000; }
+
+        @JavascriptInterface
+        public void deleteBackup(String name) { voiceBackup(name).delete(); }
+
+        /** Download a trained voice from the server and keep it on the phone. */
+        @JavascriptInterface
+        public void backupVoice(String name) {
+            voiceWorker.execute(() -> {
+                boolean ok = false;
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(serverBase() + "/voice/export?name=" + Uri.encode(name)).openConnection();
+                    c.setConnectTimeout(30000);
+                    c.setReadTimeout(600000);
+                    String auth = serverAuth();
+                    if (auth != null) c.setRequestProperty("Authorization", auth);
+                    if (c.getResponseCode() == 200) {
+                        File tmp = new File(voiceBackup(name).getPath() + ".part");
+                        try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(tmp)) { copy(in, o); }
+                        ok = tmp.length() > 1000 && tmp.renameTo(voiceBackup(name));
+                    }
+                    c.disconnect();
+                } catch (Exception ignored) { }
+                try { voiceEvent("backup", new JSONObject().put("name", name).put("ok", ok)); } catch (Exception ignored) { }
+            });
+        }
+
+        /** Send a phone backup to a fresh server so the voice works again without training. */
+        @JavascriptInterface
+        public void restoreVoice(String name) {
+            voiceWorker.execute(() -> {
+                boolean ok = false;
+                try {
+                    File f = voiceBackup(name);
+                    if (f.length() > 1000) {
+                        HttpURLConnection c = (HttpURLConnection) new URL(serverBase() + "/voice/import?name=" + Uri.encode(name)).openConnection();
+                        c.setConnectTimeout(30000);
+                        c.setReadTimeout(600000);
+                        c.setRequestMethod("POST");
+                        c.setDoOutput(true);
+                        c.setFixedLengthStreamingMode(f.length());
+                        c.setRequestProperty("Content-Type", "application/zip");
+                        String auth = serverAuth();
+                        if (auth != null) c.setRequestProperty("Authorization", auth);
+                        try (InputStream in = new FileInputStream(f); OutputStream o = c.getOutputStream()) { copy(in, o); }
+                        ok = c.getResponseCode() == 200;
+                        c.disconnect();
+                    }
+                } catch (Exception ignored) { }
+                try { voiceEvent("restore", new JSONObject().put("name", name).put("ok", ok)); } catch (Exception ignored) { }
             });
         }
 
