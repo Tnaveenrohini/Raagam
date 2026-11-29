@@ -242,6 +242,10 @@ public class MainActivity extends Activity {
 
     private static String errText(Resp r) {
         String t = r.text();
+        if (t.trim().startsWith("<")) {
+            // An HTML page means we reached a website, not Raagam Server (wrong link or server off).
+            return "HTTP " + r.code + ": Server link తప్పు / సర్వర్ ఆఫ్‌లో ఉంది (Server link wrong or server off)";
+        }
         try {
             JSONObject j = new JSONObject(t);
             Object d = j.opt("detail");
